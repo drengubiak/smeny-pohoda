@@ -272,3 +272,23 @@ nav.hold button{color:var(--ink);transition:none}nav.hold button.on{color:var(--
 .cnt.z{color:var(--mute);background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:400}
 .ppl .row1>span>span{display:block;font-size:15px;line-height:1.35}.ppl .kinds{margin-top:3px}
 .box .bar h2{flex-basis:110px}
+
+/* názov smeny bez hodín je trochu výraznejší; hodiny majú len vlastné časy */
+.b small span:first-child{font-weight:500}
+
+/* ---------- úvod: logo prifrčí zľava, zabrzdí a dopíše sa „smeny“ ---------- */
+#intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;animation:gone 0s 9s forwards}
+#intro[hidden]{display:none}#intro.go{pointer-events:none}@keyframes gone{to{visibility:hidden}}
+.ib{position:absolute;inset:0;background:radial-gradient(60% 34% at 50% 50%,var(--glow),transparent),var(--bg)}
+.il{position:relative;width:min(86vw,560px);aspect-ratio:3150/712;will-change:transform}
+.il svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* svetlo na ceste pod logom */
+.il i{position:absolute;left:-12%;right:-12%;bottom:-16%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--g) 30%,#b9ffcf 62%,transparent);transform-origin:0 50%;animation:road 1.15s .12s cubic-bezier(.2,.8,.2,1) both}
+@keyframes road{0%{transform:scaleX(0);opacity:0}35%{opacity:1}100%{transform:scaleX(1);opacity:0}}
+.i1{animation:drive .95s cubic-bezier(.12,.86,.24,1) both;transform-origin:30% 100%}
+@keyframes drive{0%{transform:translateX(-135%) skewX(16deg)}62%{transform:translateX(2.5%) skewX(-7deg)}80%{transform:translateX(-.6%) skewX(2.5deg)}100%{transform:none}}
+.i2{animation:write .78s .72s cubic-bezier(.45,.05,.3,1) both,pen .5s 1.42s cubic-bezier(.3,1.8,.5,1) backwards;transform-origin:80% 80%}
+@keyframes write{from{clip-path:inset(-30% 39% -30% 0)}to{clip-path:inset(-30% -6% -30% 0)}}
+@keyframes pen{from{transform:scale(1.07) rotate(-1.6deg)}to{transform:none}}
+.fly1 #app .logo{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}

@@ -3,7 +3,7 @@ import {demo} from './demo.js';
 import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 15:41';
+const VER='2026-12-31 15:44';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -86,11 +86,11 @@ const firstPw=()=>`<div class="cover">${logo}</div><div class="login panel"><h1>
 /* ---------- animácie ----------
    Obrazovka sa kreslí celá nanovo, preto si pamätáme, kedy sa čo rozbehlo, a po prekreslení to pokračuje, nezačína odznova.
    t0: otvorenie appky, lístky priletia zospodu. fly: mená pridané do smien, priletia do lístka, až keď sa zavrie okno s výberom. */
-let t0=0,seen=null;const fly=new Map(),IN=1700,FLY=1000;
+let t0=0,seen=null,intro=false;const fly=new Map(),IN=1700,FLY=1000;
 function track(){
  const now=performance.now(),cur=new Map(S.d.shifts.map(s=>[s.id,s.who]));
- if(!t0&&S.tab==='r')t0=now;
- if(seen&&now-t0>IN)for(const[id,w]of cur)for(const p of w)if(!seen.get(id)?.includes(p))fly.set(id+'|'+p,0);
+ if(!t0&&!intro&&S.tab==='r')t0=now;
+ if(seen&&t0&&now-t0>IN)for(const[id,w]of cur)for(const p of w)if(!seen.get(id)?.includes(p))fly.set(id+'|'+p,0);
  seen=cur;let n=0;
  for(const[k,t]of fly){const[id,p]=k.split('|');if(!cur.get(id)?.includes(p)||t&&now-t>FLY)fly.delete(k);else if(!t&&!S.dlg)fly.set(k,now+70*n++)}}
 const el=t=>`--el:${Math.round(t-performance.now())}ms`;
@@ -125,7 +125,7 @@ function block(date,t,s){
  const x=s||{id:'',date,t,from:T[t].from,to:T[t].to,who:[]},l=x.who.filter(who),b=mayEdit(t),tg=b?'button':'div';
  if(!l.length&&!b&&t!=='D'&&t!=='N')return'';
  const at=b?` type="button" data-a="open" data-v="${date}|${t}|${x.id}"`:'';
- return`<${tg} class="b c${t}${l.length?'':' e'}${l.includes(S.user)?' own':''}${l.some(i=>lands(x,i))?' get':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span><span>${hs(x.from)} – ${hs(x.to)}</span></small>${l.length?`<ul>${l.map(i=>{const f=lands(x,i);return`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}${f?' fly':''}"${f?` style="${el(f)}"`:''}>${E(who(i).n)}</li>`}).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
+ return`<${tg} class="b c${t}${l.length?'':' e'}${l.includes(S.user)?' own':''}${l.some(i=>lands(x,i))?' get':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span>${t==='X'?`<span>${hs(x.from)} – ${hs(x.to)}</span>`:''}</small>${l.length?`<ul>${l.map(i=>{const f=lands(x,i);return`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}${f?' fly':''}"${f?` style="${el(f)}"`:''}>${E(who(i).n)}</li>`}).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
 
 /* pás dní: šéf a zástupca vidia, ktoré smeny sú obsadené (denná, večerná, nočná), ostatní svoje smeny */
 function strip(m,my){
@@ -411,6 +411,25 @@ async function check(){
   mem('smeny-verzia',v);if(mem('smeny-verzia')===v)renew()
  }catch{}}
 
+/* ---------- úvod ----------
+   Pohyb loga je v style.css a beží už od prvého vykreslenia. Tu sa len počká, kým dohrá a kým je appka načítaná, a logo odletí na svoje miesto. */
+const LEAD=1650;
+function open1(){
+ const o=$('intro');if(!o)return;
+ if(calm.matches){o.hidden=true;return}
+ o.hidden=false;o.classList.remove('go');intro=true;t0=0;document.body.classList.add('fly1');
+ const born=performance.now(),run=()=>{const a=o.querySelector('.i2').getAnimations()[0];return a?.startTime!=null?document.timeline.currentTime-a.startTime:performance.now()-born};
+ const wait=()=>{if(!intro)return;if(run()<LEAD||!S.ready&&performance.now()-born<6000)return setTimeout(wait,40);leave()};
+ o.onclick=()=>S.ready&&leave();wait()}
+function leave(){
+ if(!intro)return;intro=false;
+ const o=$('intro'),l=o.querySelector('.il');o.classList.add('go');draw();
+ const to=document.querySelector('#app .logo.lr')?.getBoundingClientRect(),a=l.getBoundingClientRect(),ease='cubic-bezier(.6,0,.12,1)';
+ const end=()=>{o.hidden=true;o.classList.remove('go');document.body.classList.remove('fly1')};
+ o.querySelector('.ib').animate([{opacity:1},{opacity:0}],{duration:460,delay:60,fill:'both',easing:'ease-in-out'});
+ const go=to?.width?l.animate([{transform:'none'},{transform:`translate(${to.left+to.width/2-a.left-a.width/2}px,${to.top+to.height/2-a.top-a.height/2}px) scale(${to.width/a.width})`}],{duration:640,easing:ease,fill:'both'}):l.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.12)'}],{duration:420,easing:ease,fill:'both'});
+ go.onfinish=()=>{end();o.getAnimations({subtree:true}).forEach(x=>x.cancel())}}
+
 /* otočenie tabletu a návrat do appky na druhý deň */
 const again=f=>{if(S.ready&&me()&&!S.first&&!S.dlg&&!typing()){f?.();draw()}};
 wide.addEventListener('change',()=>again());
@@ -418,9 +437,11 @@ let gone=0;
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){gone=Date.now();return}
  check();
- const nd=S.day!==today();if(nd||gone&&Date.now()-gone>60000)again(()=>{if(S.tab==='r')t0=0;if(nd)home()})});
+ const nd=S.day!==today();if(nd||gone&&Date.now()-gone>60000)again(()=>{if(S.tab==='r')t0=0;if(nd)home()});
+ if(gone&&Date.now()-gone>900000&&!S.dlg&&!typing())open1()});
 
 /* ---------- štart ---------- */
+open1();
 draw();
 store.start(x=>{
  if(x.error){toast(say(x.error));return}
