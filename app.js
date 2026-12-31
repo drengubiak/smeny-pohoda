@@ -42,7 +42,13 @@ setMode(mode);
 const seg=(label,items,on,act,pre)=>`<div class="seg" role="group" aria-label="${label}">${items.map(([v,n])=>`<button type="button" id="${pre}${v}" data-a="${act}" data-v="${v}" aria-pressed="${on===v}">${n}</button>`).join('')}</div>`;
 const modes=pre=>seg('Vzhľad',[['','Auto'],['light','Svetlý'],['dark','Tmavý']],mode,'mode',pre);
 const err=()=>S.err?`<p class="err" role="alert">${E(S.err)}</p>`:'';
-const btn=(t,b)=>`<button class="main"${S.busy?' disabled':''}>${S.busy?b:t}</button>`;
+const errbox=()=>`<div class="errbox">${err()}</div>`;
+const btn=(t,b=t,c='main')=>`<button class="${c}" data-idle="${t}" data-busy="${b}"${S.busy?' disabled':''}>${S.busy?b:t}</button>`;
+/* Formulár s heslom sa počas odosielania nesmie prekresliť, inak si telefón do kľúčenky uloží nesprávne heslo. Mení sa len tlačidlo a chyba. */
+function upd(el){
+ el.querySelectorAll('.errbox').forEach(x=>x.innerHTML=err());
+ el.querySelectorAll('[data-busy]').forEach(b=>{b.disabled=S.busy;b.textContent=S.busy?b.dataset.busy:b.dataset.idle});
+ el.querySelectorAll('[data-a=mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode))}
 
 /* ---------- prihlásenie ---------- */
 const pass=(id,at)=>`<span class="pw"><input id="${id}" type="password" ${at} required><button type="button" data-a="eye" data-v="${id}">Ukázať</button></span>`;
@@ -55,14 +61,14 @@ ${btn('Prihlásiť sa')}${modes('lm')}<p class="small mute">Ukážka, heslo je u
  if(S.setup)return top+`<form class="login panel" data-f="setup"><h1>Prvé nastavenie</h1><p>Vytvor účet šéfa. Ostatných potom pridá on v časti Šoféri.</p>
 <label>Meno a priezvisko šéfa<input id="lname" type="text" autocomplete="username" maxlength="40" required></label>
 <label>Heslo (aspoň 8 znakov)${pass('lpw','autocomplete="new-password" minlength="8"')}</label><p class="small mute">Ulož si ho alebo zapíš. Zabudnuté heslo ti vie zmeniť len ďalší šéf.</p>
-<label>Kód na prvé nastavenie<input id="lcode" type="text" autocapitalize="none" autocomplete="off" value="${E(location.hash.slice(1))}" required></label>${err()}
+<label>Kód na prvé nastavenie<input id="lcode" type="text" autocapitalize="none" autocomplete="off" value="${E(location.hash.slice(1))}" required></label>${errbox()}
 ${btn('Vytvoriť účet','Vytváram…')}</form>`;
  return top+`<form class="login panel" data-f="login"><h1>Rozpis smien</h1>
 <label>Meno a priezvisko<input id="lname" type="text" autocomplete="username" autocapitalize="words" value="${E(S.last)}" required></label>
-<label>Heslo${pass('lpw','autocomplete="current-password"')}</label>${err()}
+<label>Heslo${pass('lpw','autocomplete="current-password"')}</label>${errbox()}
 ${btn('Prihlásiť sa','Prihlasujem…')}${modes('lm')}<p class="small mute">Meno aj heslo ti dá šéf. Prihlásiť sa stačí raz, telefón si ťa zapamätá.</p></form>`}
 
-const pwForm=cls=>`<form class="f" data-f="pw"><label class="v">Terajšie heslo${S.first?' (tvoje telefónne číslo alebo to, čo ti prišlo)':''}${pass('pw0','autocomplete="current-password"')}</label><label class="v">Nové heslo (aspoň 8 znakov)${pass('pw1','autocomplete="new-password" minlength="8"')}</label>${err()}<button class="${cls}"${S.busy?' disabled':''}>${S.busy?'Mením…':'Zmeniť heslo'}</button></form>`;
+const pwForm=cls=>`<form class="f" data-f="pw"><input class="hid" type="text" autocomplete="username" value="${E(me().n)}" readonly tabindex="-1" aria-hidden="true"><label class="v">Terajšie heslo${S.first?' (tvoje telefónne číslo alebo to, čo ti prišlo)':''}${pass('pw0','autocomplete="current-password"')}</label><label class="v">Nové heslo (aspoň 8 znakov)${pass('pw1','autocomplete="new-password" minlength="8"')}</label><p class="small mute">Tlačidlom Ukázať si over, čo je v poli napísané.</p>${errbox()}${btn('Zmeniť heslo','Mením…',cls)}</form>`;
 const firstPw=()=>`<div class="cover">${logo}</div><div class="login panel"><h1>Zvoľ si vlastné heslo</h1><p>Prvé heslo môžu poznať aj iní, preto si ho teraz zmeň. Potom sa ti otvorí rozpis.</p>${pwForm('main')}<button class="line" data-a="out">Odhlásiť</button></div>`;
 
 /* ---------- rozpis ---------- */
@@ -163,29 +169,29 @@ const DLG={
 <div class="acts"><button class="line" data-a="days" data-v="${id}">Vyplniť, kedy môže</button>${mg?`<button class="line warn" data-a="askdel" data-v="${id}">Odobrať zo zoznamu</button>`:''}</div>${mg&&store.live?`<form class="f" data-f="newpw"><h3 style="margin-bottom:0">Zabudol heslo?</h3><label class="v">Telefónne číslo ako nové prvé heslo<input type="tel" id="tel" placeholder="Prázdne = appka vymyslí heslo"></label><button class="line"${S.busy?' disabled':''}>${S.busy?'Vytváram…':'Nastaviť nové heslo'}</button></form>`:''}${err()}</div><div class="sf">${done}</div>`},
  offs(){const m=mon(),by=offs();return head('V',by.length?'Kto nemôže':'Nikto nehlási voľno',dl(m)+' – '+dl(add(m,6)))+`<div class="sb">${by.length?`<ul class="offs">${by.map(([p,x])=>`<li><b>${E(p.n)}</b><span>${x.map(a=>(a.kind==='dov'?'dovolenka ':'')+range(a)+(a.note?', '+E(a.note):'')).join(', ')}</span></li>`).join('')}</ul>`:''}</div><div class="sf"><button class="line" data-a="allabs">Celý prehľad</button>${done}</div>`},
  ask({t,p,yes,a,v}){return head('V',t,p)+`<div class="sf" style="border:0"><button class="line" data-a="close">Nechať tak</button><button class="main" data-a="${a}" data-v="${v}" id="done">${yes}</button></div>`},
- creds({l}){return head('G',l.length>1?'Prihlasovacie údaje':'Heslo pre: '+E(l[0].n),'Heslá sa ukážu len teraz. Skopíruj ich a pošli každému len to jeho. Po prihlásení si ho zmení.')+`<ul class="sb creds">${l.map(x=>`<li><b>${E(x.n)}</b><code>${E(x.login)}</code><code>${E(x.pw)}</code></li>`).join('')}</ul><div class="sf"><button class="line" data-a="copypw">Kopírovať všetko</button>${done}</div>`},
+ creds({l}){return head('G',l.length>1?'Prihlasovacie údaje':'Heslo pre: '+E(l[0].n),'Heslá sa ukážu len teraz. Skopíruj ich a pošli každému len to jeho. Po prihlásení si ho zmení.')+`<ul class="sb creds">${l.map(x=>`<li><span class="mute small">Meno</span><code>${E(x.n)}</code><span class="mute small">Prvé heslo</span><code>${E(x.pw)}</code></li>`).join('')}</ul><div class="sf"><button class="line" data-a="copypw">Kopírovať všetko</button>${done}</div>`},
  prof(){const p=me();return p?head('G',E(p.n),ROLE[p.r])+`<div class="sb set"><span class="mute">Vzhľad appky</span>${modes('pm')}${store.live?`<h3>Heslo</h3>${pwForm('line')}`:''}</div><div class="sf"><button class="line" data-a="out">Odhlásiť</button>${done}</div>`:''}
 };
 function dialog(){
  const el=$('dlg'),h=S.dlg&&DLG[S.dlg.k](S.dlg);
  if(!h){if(el.open)el.close();return}
  const a=document.activeElement?.id,top=el.dataset.k===S.dlg.k?el.scrollTop:0;
- el.dataset.k===S.dlg.k&&el.open?put(el,h):el.innerHTML=h;el.dataset.k=S.dlg.k;if(!el.open)el.showModal();el.scrollTop=top;
+ if(S.dlg.k==='prof'&&el.dataset.k==='prof'&&el.open)return upd(el);
+ const tel=$('tel')?.value;el.innerHTML=h;el.dataset.k=S.dlg.k;if(tel&&$('tel'))$('tel').value=tel;if(!el.open)el.showModal();el.scrollTop=top;
  (a&&el.querySelector('#'+CSS.escape(a))||$('done'))?.focus({preventScroll:true})}
 const openD=x=>{S.err='';S.dlg=x;dialog()};
 
 /* ---------- kreslenie ---------- */
-/* Prekreslí prvok a nechá, čo si človek medzitým napísal do prihlásenia alebo hesla. */
-function put(el,html){
- const v=['lname','lpw','lcode','pw0','pw1','tel'].map(i=>[i,el.contains($(i))?$(i).value:'']);
- el.innerHTML=html;for(const[i,x]of v)if(x&&$(i))$(i).value=x}
+/* Obrazovka s heslom: tá istá sa len doplní, iná sa nakreslí. */
+function auth(app,kind,html){if(app.dataset.auth===kind)upd(app);else{app.innerHTML=html();app.dataset.auth=kind}}
 function draw(){
  dirty=false;
  const a=document.activeElement?.id,app=$('app');
  if(!S.ready){app.innerHTML=`<div class="wait">${logo}</div>`;return}
  const u=me();
- if(!u){put(app,login());if(a)$(a)?.focus({preventScroll:true});return}
- if(S.first){put(app,firstPw());if(a)$(a)?.focus({preventScroll:true});return}
+ if(!u){auth(app,S.setup?'setup':'login',login);return}
+ if(S.first){auth(app,'first',firstPw);return}
+ delete app.dataset.auth;
  const tabs=boss()?[['r','Rozpis','cal'],['n','Kto môže','ok'],['l','Šoféri','ppl']]:[['r','Rozpis','cal'],['n','Kedy môžem','clk'],...(sees()?[['k','Kto môže','ok']]:[])];
  if(!tabs.some(t=>t[0]===S.tab))S.tab='r';
  app.innerHTML=`<div class="app"><aside><header>${logo}<button class="line ava" id="ava" data-a="prof" aria-label="${E(u.n)}, nastavenia a odhlásenie"><span>${E(u.n)}</span><i>${E(u.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</i></button></header>
@@ -244,7 +250,7 @@ const A={
  role(v){const p=who(S.dlg.id);if(p.r!==v)run(()=>store.setRole(p,v))},
  askdel(v){const p=who(v);openD({k:'ask',t:`Odobrať: ${E(p.n)}?`,p:'Zmizne zo zoznamu aj z budúcich smien a už sa neprihlási. Nedá sa to vrátiť.',yes:'Odobrať',a:'delp',v})},
  delp(v){const p=who(v);S.dlg=null;dialog();run(async()=>{await store.removePerson(p);toast('Odobraté: '+p.n+'.')})},
- copypw(){const t=S.dlg.l.map(x=>`${x.n}\nAppka: ${location.origin+location.pathname}\nMeno: ${x.login}\nHeslo: ${x.pw}`).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Skopírované.'),()=>toast('Nepodarilo sa skopírovať, označ text prstom.'))},
+ copypw(){const t=S.dlg.l.map(x=>`Appka: ${location.origin+location.pathname}\nMeno: ${x.n}\nPrvé heslo: ${x.pw}`).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Skopírované.'),()=>toast('Nepodarilo sa skopírovať, označ text prstom.'))},
  undo(){if(undo){const u=undo;undo=null;$('toast').textContent='';store.write(u).catch(e=>toast(say(e)))}}
 };
 const F={

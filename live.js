@@ -10,7 +10,7 @@ const newPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',u=crypto.getRandomVal
 export function live(config){
  const app=initializeApp(config),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
  const d={people:[],shifts:[],abs:[],noc:[]};
- let on,offs=[],me=null,users=[],creating=false;
+ let on,offs=[],me=null,users=[],creating=false,trying=false;
  const stop=()=>{offs.forEach(f=>f());offs=[];me=null;users=[];d.people=[];d.shifts=[];d.abs=[];d.noc=[]};
  const fail=e=>on({error:e});
  const rows=q=>q.docs.map(x=>({...x.data(),id:x.id}));
@@ -36,6 +36,12 @@ export function live(config){
   offs.push(()=>{roleOffs.forEach(f=>f());roleOffs=[]});
  }
 
+ async function entered(u){
+  stop();
+  if(u){listen(u.uid);return}
+  let setup=false;try{setup=!(await getDocFromServer(ref('meta','start'))).exists()}catch{}
+  on({user:null,ready:true,setup,d})}
+
  const batch=async ops=>{const b=writeBatch(db);for(const{c,id,v}of ops)v?b.set(ref(c,id),strip(v)):b.delete(ref(c,id));await b.commit()};
 
  // Nový účet vzniká v druhej, dočasnej inštancii, aby šéfa neodhlásilo.
@@ -51,17 +57,26 @@ export function live(config){
   }finally{await signOut(au).catch(()=>{});await deleteApp(a2).catch(()=>{})}}
 
  return{live:true,
-  start(cb){on=cb;onAuthStateChanged(auth,async u=>{
-   stop();
-   if(u){listen(u.uid);return}
-   let setup=false;try{setup=!(await getDocFromServer(ref('meta','start'))).exists()}catch{}
-   on({user:null,ready:true,setup,d})})},
+  start(cb){on=cb;onAuthStateChanged(auth,u=>{if(!trying)entered(u)})},
   write:batch,
-  login:(name,pw)=>signInWithEmailAndPassword(auth,mail(name),pwNorm(pw)),
+  // Po obnovení hesla má človek nový účet „meno 2“. Píše stále len meno, appka si správny účet nájde sama.
+  async login(name,pw){
+   trying=true;let last;
+   try{
+    for(const n of ['',' 2',' 3',' 4']){
+     try{
+      const u=(await signInWithEmailAndPassword(auth,mail(name+n),pwNorm(pw))).user;
+      if((await getDocFromServer(ref('users',u.uid))).exists()){entered(u);return}
+      last={code:'auth/invalid-credential'};await signOut(auth)
+     }catch(e){last=e;if(!['auth/invalid-credential','auth/user-not-found','auth/wrong-password'].includes(e.code))throw e}}
+    throw last
+   }finally{trying=false}},
   logout:()=>signOut(auth),
   async changePw(old,pw){
    if(pwNorm(old)===pwNorm(pw))throw new Error('Nové heslo musí byť iné ako terajšie.');
-   const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pwNorm(old)));await updatePassword(u,pwNorm(pw));
+   const u=auth.currentUser;
+   try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pwNorm(old)))}catch(e){throw e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'?new Error('Terajšie heslo nesedí.'):e}
+   await updatePassword(u,pwNorm(pw));
    if(me?.first)await batch([{c:'users',id:u.uid,v:{...me,first:false}}])},
   // Úplne prvý účet: šéf. Pravidlá to dovolia len raz a len s jednorazovým kódom.
   async setup(name,pw,code){creating=true;try{
