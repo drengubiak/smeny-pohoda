@@ -50,7 +50,6 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .figs{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;align-items:end}
 .figs dt{font-size:14px;color:var(--mute);line-height:1.2}.figs dd{margin:3px 0 0;font-size:clamp(23px,6.6vw,32px);font-weight:300;line-height:1.1;white-space:nowrap}
 .figs,.figs+p{margin:0}.figs+p{margin-top:12px}
-.offs{padding:14px 16px 8px}.offs h2{font-size:18px;margin-bottom:4px}
 .offs li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);line-height:1.25}.offs li:first-child{border:0}
 .offs li span{text-align:right;color:var(--mute)}
 
@@ -58,6 +57,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .bar{display:flex;align-items:center;gap:8px;padding-block:22px 14px;flex-wrap:wrap}
 .bar h2{font-size:24px;font-weight:300;flex:1 1 170px;order:-1}
 .bar h2 span{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:3px}
+.num{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:8px;border-radius:11px;padding:0 6px;font-style:normal;font-weight:500;font-size:14px;background:var(--V);color:#15161a}
 .tools{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:12px}
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:14px}
 .strip button{padding:0 0 6px;border-radius:12px;min-height:64px;display:grid;justify-items:center;align-content:start;font-size:13px;line-height:1.2;color:var(--mute)}
@@ -103,7 +103,7 @@ header{display:contents}header .logo{height:auto;width:100%;order:1}
 nav{order:2;position:static;transform:none;flex-direction:column;border:0;box-shadow:none;background:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 nav button{display:flex;justify-content:flex-start;align-items:center;gap:12px;min-height:46px;border-radius:14px;padding:0 14px;font-size:16px}
 main{padding:20px 12px 32px}
-.top{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.figs{justify-content:start;gap:56px}
 .strip{display:none}
 .week{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto auto auto;gap:0 8px}
 .day,.my .day{grid-row:span 3;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;padding:6px;border-radius:18px;row-gap:6px}
