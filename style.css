@@ -353,3 +353,9 @@ input[type=checkbox]:checked::after{animation:tick .3s cubic-bezier(.3,1.6,.5,1)
 .cD{--bt:#33230a}
 .b.own.cD,.flow .b.own.cD{background:linear-gradient(150deg,#fff3d8,#d9a953);box-shadow:inset 0 0 0 2px var(--ring),0 6px 18px -6px #d9a94f}
 .b.e.cD,.flow .b.e.cD{color:color-mix(in srgb,#6f4c12 var(--ei),#ecd4a4);background:linear-gradient(150deg,color-mix(in srgb,var(--D1) calc(var(--em) - 9%),var(--eb)),color-mix(in srgb,var(--D2) calc(var(--em) - 5%),var(--eb)))}
+
+/* kto nejde celú smenu, má pri mene malý čas */
+.b li .pt{display:inline-block;height:auto;margin:0;padding:0;border:0;font-size:12.5px;line-height:1;white-space:nowrap;opacity:.86}
+.b li[data-a]{cursor:pointer;border-radius:7px;margin-inline:-5px;padding:3px 5px}
+@media(hover:hover){.b li[data-a]:hover{background:color-mix(in srgb,var(--bt) 13%,transparent)}}
+.hb{flex:none;min-height:36px;padding:0 12px;font-size:14px;margin-right:-4px}

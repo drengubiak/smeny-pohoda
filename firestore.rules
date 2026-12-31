@@ -81,7 +81,9 @@ service cloud.firestore {
     match /shifts/{id} {
       function okShift() {
         let s = request.resource.data;
-        return s.keys().hasOnly(['date', 't', 'from', 'to', 'who'])
+        let h = s.get('h', {});
+        return s.keys().hasOnly(['date', 't', 'from', 'to', 'who', 'h'])
+          && h is map && h.keys().hasOnly(s.who)
           && day(s.date) && hour(s.from) && hour(s.to) && s.t in ['D', 'V', 'N', 'X']
           && s.who is list && s.who.size() >= 1 && s.who.size() <= 5;
       }
@@ -89,6 +91,10 @@ service cloud.firestore {
         let was = resource.data.who.toSet();
         let now = request.resource.data.who.toSet();
         return now.difference(was).hasOnly(noc()) && was.difference(now).hasOnly(noc());
+      }
+      // h = odkedy dokedy robí ten, kto nejde celú smenu; partia mení časy len sebe navzájom
+      function ownHours() {
+        return request.resource.data.get('h', {}).diff(resource.data.get('h', {})).affectedKeys().hasOnly(noc());
       }
       allow read: if inTeam();
       allow create, update: if edits() && okShift();
@@ -98,7 +104,7 @@ service cloud.firestore {
         && request.resource.data.from == '18:00' && request.resource.data.to == '06:00'
         && request.resource.data.who.toSet().hasOnly(noc());
       allow update: if isNoc() && okShift() && resource.data.t == 'N'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['who']) && swap();
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['who', 'h']) && swap() && ownHours();
       allow delete: if isNoc() && resource.data.t == 'N' && resource.data.who.toSet().hasOnly(noc());
     }
 
@@ -117,7 +123,8 @@ service cloud.firestore {
       allow delete: if inTeam() && (edits() || resource.data.who == me().pid);
     }
 
-    // poznámky: píše a maže šéf a zástupca; tie s all == true vidí celý tím
+    // poznámky: pridať môže každý, mazať šéf a zástupca všetky, ostatní len svoje;
+    // s all == true ich vidí celý tím, ostatné len šéf a zástupca
     match /notes/{id} {
       function okNote() {
         let n = request.resource.data;
@@ -126,8 +133,9 @@ service cloud.firestore {
           && n.by is string && n.at is int && n.all is bool;
       }
       allow read: if inTeam() && (resource.data.all == true || edits());
-      allow create: if edits() && okNote();
-      allow delete: if edits();
+      allow create: if inTeam() && okNote()
+        && (edits() || (request.resource.data.by == me().pid && request.resource.data.all == true));
+      allow delete: if inTeam() && (edits() || resource.data.by == me().pid);
     }
   }
 }

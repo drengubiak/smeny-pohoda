@@ -1,9 +1,9 @@
 import {firebaseConfig} from './config.js';
 import {demo} from './demo.js';
-import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso} from './lib.js';
+import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso,forP,part,tidy} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 16:01';
+const VER='2026-12-31 16:12';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -28,6 +28,8 @@ const mayEdit=t=>boss()||t==='N'&&isNoc();
 /* flow: rozpis na telefóne; na počítači je celý týždeň vedľa seba */
 const wide=matchMedia('(min-width:1000px)');
 const flow=()=>S.tab==='r'&&!wide.matches;
+/* hodiny jedného človeka v smene: šéfovia každému, nočná partia len medzi sebou */
+const mayH=(t,p)=>boss()||t==='N'&&isNoc()&&S.d.noc.includes(p);
 const mon=()=>add(monday(today()),S.off*7);
 const nowM=()=>{const n=new Date();return dn(today())*1440+n.getHours()*60+n.getMinutes()};
 
@@ -107,7 +109,7 @@ const PO=360,tap={at:-1e4,find:null};let segs={};
 function feel(){
  if(calm.matches)return;
  const now=performance.now(),e=now-tap.at<PO&&tap.find?.();
- if(e&&e.pop!==tap.at&&!e.closest('nav')){e.pop=tap.at;const s=e.matches('.b')?.965:e.matches('.mr,.row1,.p')?.98:.9;
+ if(e&&e.pop!==tap.at&&!e.closest('nav')){e.pop=tap.at;const s=e.matches('.b')?.965:e.matches('.mr,.row1,.p')?.98:e.matches('li')?.94:.9;
   e.animate([{transform:`scale(${s})`,filter:'brightness(1.2)'},{transform:`scale(${1+(1-s)*.4})`,filter:'brightness(1.07)',offset:.5},{transform:'none',filter:'none'}],{duration:PO,easing:'cubic-bezier(.25,.8,.3,1)'}).currentTime=now-tap.at}
  for(const t of document.querySelectorAll('.th')){
   const g=t.dataset.g,k=+t.dataset.k,m=segs[g]||(segs[g]={k,at:-1e4});
@@ -118,7 +120,8 @@ const lands=(s,p)=>!S.dlg&&fly.get(s.id+'|'+p)||0;
 
 /* ---------- rozpis ---------- */
 const mates=s=>s.who.filter(x=>x!==S.user&&who(x)).map(x=>E(who(x).n)).join(', ');
-const next=()=>S.d.shifts.filter(s=>s.who.includes(S.user)&&iv(s)[1]>nowM()).sort((a,b)=>iv(a)[0]-iv(b)[0])[0];
+const mineS=()=>S.d.shifts.filter(s=>s.who.includes(S.user)).map(s=>forP(s,S.user));
+const next=()=>mineS().filter(s=>iv(s)[1]>nowM()).sort((a,b)=>iv(a)[0]-iv(b)[0])[0];
 const left=s=>{const[a,b]=iv(s),n=nowM(),m=(a<=n?b:a)-n,d=m/1440|0,h=(m%1440)/60|0;return d?`${d} d ${h} h`:h?`${h} h ${m%60} min`:`${m} min`};
 function mine(){
  const s=next(),wk=`<div><dt>Tento týždeň</dt><dd>${hh(hours(S.d.shifts,S.user,monday(today())))}</dd></div>`;
@@ -136,7 +139,7 @@ const offs=(m=mon())=>{const l=S.d.abs.filter(a=>a.kind!=='moz'&&a.from<=add(m,6
 
 /* pohľad Moje: jeden riadok na deň */
 function myday(d){
- const L=S.d.shifts.filter(s=>s.date===d&&s.who.includes(S.user)).sort((a,b)=>iv(a)[0]-iv(b)[0]);
+ const L=mineS().filter(s=>s.date===d).sort((a,b)=>iv(a)[0]-iv(b)[0]);
  const ab=S.d.abs.filter(a=>a.who===S.user&&a.kind!=='moz'&&d>=a.from&&d<=a.to);
  return L.map(s=>{const o=mates(s);return`<div class="b own c${s.t}"><small><b>${nm(s)}</b><span>${hm(s.from)} – ${hm(s.to)}</span></small>${o?`<ul><li class="mute">Spolu s tebou</li>${o.split(', ').map(n=>`<li>${n}</li>`).join('')}</ul>`:'<span>Nikto ďalší na smene nie je.</span>'}</div>`}).join('')
  +ab.map(a=>`<div class="b e s"><span>${a.kind==='dov'?'Dovolenka':'Nahlásené, že nemôžeš'}${a.all?'':', '+hm(a.h1)+' – '+hm(a.h2)}</span></div>`).join('')}
@@ -145,7 +148,7 @@ function block(date,t,s){
  const x=s||{id:'',date,t,from:T[t].from,to:T[t].to,who:[]},l=x.who.filter(who),b=mayEdit(t),tg=b?'button':'div';
  if(!l.length&&!b&&t!=='D'&&t!=='N')return'';
  const at=b?` type="button" data-a="open" data-v="${date}|${t}|${x.id}"`:'';
- return`<${tg} class="b c${t}${l.length?'':' e'}${l.includes(S.user)?' own':''}${l.some(i=>lands(x,i))?' get':fly.get((x.id||date+'_'+t)+'|')&&!S.dlg?' chg':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span>${t==='X'?`<span>${hs(x.from)} – ${hs(x.to)}</span>`:''}</small>${l.length?`<ul>${l.map(i=>{const f=lands(x,i);return`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}${f?' fly':''}"${f?` style="${el(f)}"`:''}>${E(who(i).n)}</li>`}).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
+ return`<${tg} class="b c${t}${l.length?'':' e'}${l.includes(S.user)?' own':''}${l.some(i=>lands(x,i))?' get':fly.get((x.id||date+'_'+t)+'|')&&!S.dlg?' chg':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span>${t==='X'?`<span>${hs(x.from)} – ${hs(x.to)}</span>`:''}</small>${l.length?`<ul>${l.map(i=>{const f=lands(x,i);return`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}${f?' fly':''}"${f?` style="${el(f)}"`:''}${mayH(t,i)?` data-a="hrs" data-v="${x.id}|${i}"`:''}>${E(who(i).n)}${part(x,i)?` <small class="pt">${part(x,i)}</small>`:''}</li>`}).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
 
 /* pás dní: šéf a zástupca vidia, ktoré smeny sú obsadené (denná, večerná, nočná), ostatní svoje smeny */
 function strip(m,my){
@@ -232,7 +235,7 @@ function period(){
 const FORM={D:['denná','denné','denných'],V:['večerná','večerné','večerných'],N:['nočná','nočné','nočných'],X:['iná','iné','iných']};
 const pl=(n,f)=>n+' '+f[n===1?0:n>1&&n<5?1:2];
 function worked(p,{a,b}){
- const l=S.d.shifts.filter(s=>s.who.includes(p.id)&&s.date>=a&&s.date<=b),n=nowM(),old=sum(l.filter(s=>iv(s)[1]<=n)),more=sum(l.filter(s=>iv(s)[1]>n));
+ const l=S.d.shifts.filter(s=>s.who.includes(p.id)&&s.date>=a&&s.date<=b).map(s=>forP(s,p.id)),n=nowM(),old=sum(l.filter(s=>iv(s)[1]<=n)),more=sum(l.filter(s=>iv(s)[1]>n));
  const f=x=>dni(x.n)+', '+hh(x.h),k={};for(const s of l)k[s.t]=(k[s.t]||0)+1;
  return`<b>${E(p.n)}<i class="cnt${l.length?'':' z'}" aria-label="${pl(l.length,['smena','smeny','smien'])}">${l.length}</i></b>`
  +(l.length?`<span class="kinds">${Object.keys(FORM).filter(t=>k[t]).map(t=>pl(k[t],FORM[t])).join(', ')}</span>${old.n?`<span class="mute">Odpracované ${f(old)}</span>`:''}${more.n?`<span class="mute">Naplánované ${f(more)}</span>`:''}`:'<span class="mute">Bez smeny</span>')}
@@ -242,7 +245,7 @@ function staff(){
 <form class="f box panel" data-f="addp"><h2>Pridať šoférov</h2><label class="v">Meno, priezvisko a telefón, každý na nový riadok<textarea id="names" placeholder="Jana Skúšobná 0905 123 456">${E(S.names)}</textarea></label>${err()}${btn('Pridať','Pridávam…')}<p class="small mute">${store.live?'Telefónne číslo bude jeho prvé heslo a po prihlásení si ho zmení. Číslo sa nikde neukladá. Ak ho nenapíšeš, appka vymyslí heslo sama.':'V hotovej appke každému vznikne aj heslo.'}</p></form></div>`}
 
 /* ---------- poznámky ----------
-   Píšu ich šéf a zástupca, buď pre všetkých, alebo len pre seba. V telefóne majú vlastné tlačidlo, na počítači sú stále vľavo pod menu. */
+   Pridať ju môže každý, šéfovia aj takú, ktorú vidia len oni. Mazať môže šéf všetky, ostatní len svoje. V telefóne majú vlastné tlačidlo, na počítači sú stále vľavo pod menu. */
 let seenN=0;try{seenN=+localStorage.getItem('smeny-videne')||0}catch{}
 let markN=seenN;
 const hasN=()=>Array.isArray(S.d.notes);
@@ -252,8 +255,8 @@ const sawN=()=>{const m=Date.now();try{localStorage.setItem('smeny-videne',m)}ca
 const ago=t=>{const x=new Date(t),d=iso(x),h=x.getHours()+':'+String(x.getMinutes()).padStart(2,'0');return d===today()?'dnes '+h:d===add(today(),-1)?'včera '+h:dm(d)+' '+h};
 function noteBox(){
  const l=myN().sort((a,b)=>b.at-a.at);
- return(boss()?`<form class="nf" data-f="note"><textarea id="nt" maxlength="500" rows="3" aria-label="Nová poznámka" placeholder="${S.na?'Napíš oznam pre všetkých':'Napíš poznámku len pre šéfov'}">${E(S.nt)}</textarea>${seg('Kto ju uvidí',[['1','Všetci'],['','Len šéfovia']],S.na?'1':'','na','nv')}<button class="main">Pridať</button></form>`:'')
- +(l.length?`<ul class="nl">${l.map(n=>`<li class="${n.at>markN&&n.by!==S.user?'nw':''}${Date.now()-n.at<1500?' just" style="--el:'+(n.at-Date.now())+'ms':''}"><p>${E(n.text)}</p><span>${E(who(n.by)?.n||'Bývalý šéf')}, ${ago(n.at)}${n.all?'':', len pre šéfov'}</span>${boss()?`<button type="button" data-a="delnote" data-v="${n.id}" aria-label="Zmazať poznámku">${ic('x')}</button>`:''}</li>`).join('')}</ul>`:`<p class="mute nn">${boss()?'Zatiaľ tu nič nie je.':'Zatiaľ žiadne oznamy.'}</p>`)}
+ return`<form class="nf" data-f="note"><textarea id="nt" maxlength="500" rows="3" aria-label="Nová poznámka" placeholder="${!boss()||S.na?'Napíš poznámku pre všetkých':'Napíš poznámku len pre šéfov'}">${E(S.nt)}</textarea>${boss()?seg('Kto ju uvidí',[['1','Všetci'],['','Len šéfovia']],S.na?'1':'','na','nv'):''}<button class="main">Pridať</button></form>`
+ +(l.length?`<ul class="nl">${l.map(n=>`<li class="${n.at>markN&&n.by!==S.user?'nw':''}${Date.now()-n.at<1500?' just" style="--el:'+(n.at-Date.now())+'ms':''}"><p>${E(n.text)}</p><span>${E(who(n.by)?.n||'Bývalý kolega')}, ${ago(n.at)}${n.all?'':', len pre šéfov'}</span>${boss()||n.by===S.user?`<button type="button" data-a="delnote" data-v="${n.id}" aria-label="Zmazať poznámku">${ic('x')}</button>`:''}</li>`).join('')}</ul>`:`<p class="mute nn">Zatiaľ tu nič nie je.</p>`)}
 
 /* ---------- nastavenia ---------- */
 const settings=()=>`<div class="wrap two"><section class="box panel set"><h1>Nastavenia</h1><p><b>${E(me().n)}</b><br><span class="mute">${ROLE[me().r]}</span></p>
@@ -268,11 +271,15 @@ const DLG={
  shift({s:o}){
   const m=monday(o.date),full=o.who.length>=MAX,A=S.d.abs,nc=!boss(),pool=nc?S.d.people.filter(p=>S.d.noc.includes(p.id)):S.d.people,rest=nc?o.who.filter(i=>!S.d.noc.includes(i)&&who(i)):[];
   const row=p=>{const on=o.who.includes(p.id),b=blocked(A,p.id,o),h=b?kind(b)+' '+range(b)+(b.note?', '+b.note:''):hint(S.d.shifts,p.id,o);
-   return`<label class="p${b?' x':''}"><input type="checkbox" id="c-${p.id}" data-p="${p.id}"${on?' checked':''}${!on&&full?' disabled':''}><span>${E(p.n)}${h?`<em>${E(h)}</em>`:''}</span><span class="h mute small">${hh(hours(S.d.shifts,p.id,m))}</span></label>`};
+   return`<label class="p${b?' x':''}"><input type="checkbox" id="c-${p.id}" data-p="${p.id}"${on?' checked':''}${!on&&full?' disabled':''}><span>${E(p.n)}${h?`<em>${E(h)}</em>`:''}</span><span class="h mute small">${hh(hours(S.d.shifts,p.id,m))}</span>${on&&mayH(o.t,p.id)?`<button type="button" class="line hb" data-a="hrs" data-v="${o.id}|${p.id}" aria-label="${E(p.n)}, odkedy dokedy robí">${part(o,p.id)||'celá'}</button>`:''}</label>`};
   const no=pool.filter(p=>blocked(A,p.id,o)),ok=pool.filter(p=>!no.includes(p)),yes=ok.filter(p=>can(A,p.id,o)),un=ok.filter(p=>!yes.includes(p));
-  const part=(t,l,c='')=>l.length?`<h3${c}>${t}</h3>${l.map(row).join('')}`:'';
+  const grp=(t,l,c='')=>l.length?`<h3${c}>${t}</h3>${l.map(row).join('')}`:'';
   return head(o.t,`${nm(o)}, ${DL[D(o.date).getDay()]} ${dl(o.date)}`,`${hm(o.from)} – ${hm(o.to)}${mins(o.to)<=mins(o.from)?' ďalšieho dňa':''}, vybraní ${o.who.length} z ${MAX}`)
-  +`<div class="sb">${o.t==='X'?`<div class="row" style="margin-bottom:12px"><label>Od<select id="xf" data-x="from">${times(o.from)}</select></label><label>Do<select id="xt" data-x="to">${times(o.to,true)}</select></label></div>`:''}<p class="small mute">Vpravo sú hodiny v tomto týždni.</p>${nc?part('Nočné si píšete medzi sebou',ok,' class="g"')+(rest.length?`<p class="small mute" style="margin-top:12px">Na smene je aj ${rest.map(i=>E(who(i).n)).join(', ')}. To môže zmeniť len šéf alebo zástupca.</p>`:''):part('Napísali, že môžu',yes,' class="g"')+part('Ešte nenapísali',un)}${part('Nahlásili, že nemôžu',no)}</div><div class="sf">${o.who.length&&!rest.length?'<button class="line" data-a="clear" id="clr">Vyprázdniť</button>':''}${done}</div>`},
+  +`<div class="sb">${o.t==='X'?`<div class="row" style="margin-bottom:12px"><label>Od<select id="xf" data-x="from">${times(o.from)}</select></label><label>Do<select id="xt" data-x="to">${times(o.to,true)}</select></label></div>`:''}<p class="small mute">Vpravo sú hodiny v tomto týždni.</p>${nc?grp('Nočné si píšete medzi sebou',ok,' class="g"')+(rest.length?`<p class="small mute" style="margin-top:12px">Na smene je aj ${rest.map(i=>E(who(i).n)).join(', ')}. To môže zmeniť len šéf alebo zástupca.</p>`:''):grp('Napísali, že môžu',yes,' class="g"')+grp('Ešte nenapísali',un)}${grp('Nahlásili, že nemôžu',no)}</div><div class="sf">${o.who.length&&!rest.length?'<button class="line" data-a="clear" id="clr">Vyprázdniť</button>':''}${done}</div>`},
+ /* odkedy dokedy robí jeden šofér v danej smene */
+ hrs({id,p,back}){const s=S.d.shifts.find(s=>s.id===id),q=who(p);if(!s||!q||!s.who.includes(p))return'';
+  const f=forP(s,p),[a,b]=iv(f);
+  return head(s.t,E(q.n),`${nm(s)}, ${DL[D(s.date).getDay()]} ${dl(s.date)}`)+`<div class="sb"><div class="row" style="margin-top:12px"><label>Príde o<select id="hf" data-h="0">${times(f.from)}</select></label><label>Skončí o<select id="ht" data-h="1">${times(f.to,true)}</select></label></div><p style="margin-top:14px">Ráta sa ${hh((b-a)/60)}.</p>${s.h?.[p]?`<button class="line" type="button" style="width:100%;margin-top:12px" data-a="hfull">Celá smena, ${hs(s.from)} – ${hs(s.to)}</button>`:''}</div><div class="sf">${back?'':`<button class="line" data-a="open" data-v="${s.date}|${s.t}|${s.id}">Vybrať šoférov</button>`}${done}</div>`},
  days({id}){const p=who(id);return p?head('G',E(p.n),'Kedy môže a nemôže robiť')+`<div class="sb">${days(id,'q')}<p class="small mute" style="margin-top:12px">Ukladá sa to hneď. Dovolenku alebo časť dňa zapíšeš vo formulári pod prehľadom.</p></div><div class="sf">${done}</div>`:''},
  person({id}){const p=who(id);if(!p)return'';const mg=manages(p);
   return head('G',E(p.n),ROLE[p.r])+`<div class="sb">${isSef()&&p.id!==S.user?`<h3>Práva</h3>${seg('Práva',[['sef','Šéf'],['zas','Zástupca'],['vid','Prehľad'],['sof','Šofér']],p.r,'role','r-')}<p class="small mute" style="margin-top:10px">Šéf môže všetko a rozdáva práva. Zástupca vidí a mení všetko okrem práv. Prehľad je šofér, ktorý navyše vidí, kto kedy môže. Šofér vidí rozpis a hlási svoje dni.</p>${boss()&&['vid','sof'].includes(p.r)?`<label class="p" style="margin-top:12px"><input type="checkbox" id="noc" data-noc="${id}"${S.d.noc.includes(id)?' checked':''}><span>Píše si nočné<em>Nočné smeny si môže meniť sám s ostatnými, čo to majú zapnuté. Iné smeny nie.</em></span></label>`:''}`:''}
@@ -378,7 +385,8 @@ function toast(msg,canUndo){clearTimeout(tt);$('toast').innerHTML=`<span>${E(msg
 
 /* ---------- akcie ---------- */
 const setDay=(id,d,k)=>{const a=dayOf(S.d.abs,id,d),n=k&&day1(id,k,d),ops=[];if(a&&a.id!==n?.id)ops.push({c:'abs',id:a.id,v:null});if(n)ops.push({c:'abs',id:n.id,v:n});return ops};
-const saveShift=()=>{const s=S.dlg.s;save([{c:'shifts',id:s.id,v:s.who.length?{...s}:null}]);dialog()};
+const saveShift=()=>{const s=S.dlg.s=tidy(S.dlg.s);save([{c:'shifts',id:s.id,v:s.who.length?{...s}:null}]);dialog()};
+const saveH=(from,to)=>{const{id,p}=S.dlg,s=S.d.shifts.find(s=>s.id===id);if(!s)return;const h={...s.h};if(from===s.from&&to===s.to)delete h[p];else h[p]=from+'-'+to;save([{c:'shifts',id,v:tidy({...s,h})}]);dialog()};
 async function run(fn){S.busy=true;S.err='';draw();if(S.dlg)dialog();try{await fn()}catch(e){S.err=say(e)}S.busy=false;draw();if(S.dlg)dialog()}
 const A={
  tab(v){const o='rnklps';if(v==='p'){markN=seenN;seenN=sawN()}if(v!==S.tab)move(o.indexOf(v)>o.indexOf(S.tab)?'n':'p',true);if(v==='r'){if(boss())S.my=false;home()}S.tab=v;S.err='';$('toast').textContent='';toTop();draw()},
@@ -400,7 +408,9 @@ const A={
  open(v){const[date,t,id]=v.split('|'),s=S.d.shifts.find(s=>s.id===id);
   openD({k:'shift',s:s?{...s,who:boss()?s.who.filter(who):[...s.who]}:{id:date+'_'+t+(t==='X'?'_'+rid():''),date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:[]}})},
  clear(){S.dlg.s.who=[];saveShift()},
- close(){shutDlg()},
+ close(){const b=S.dlg?.back;if(!b)return shutDlg();const s=S.d.shifts.find(x=>x.id===b.s.id);S.dlg=s?{k:'shift',s:{...s,who:[...s.who]}}:b;dialog()},
+ hrs(v){const[id,p]=v.split('|');openD({k:'hrs',id,p,back:S.dlg?.k==='shift'?S.dlg:null})},
+ hfull(){const s=S.d.shifts.find(s=>s.id===S.dlg.id);saveH(s.from,s.to)},
  offs(v){if(v)S.off=+v;openD({k:'offs'})},
  allabs(){S.dlg=null;dialog();A.tab(boss()?'n':'k')},
  kind(v){S.form.kind=v;draw()},
@@ -423,7 +433,7 @@ const A={
  undo(){if(undo){const u=undo;undo=null;$('toast').textContent='';store.write(u).catch(e=>toast(say(e)))}}
 };
 const F={
- note(){const text=S.nt.trim();if(!text){$('nt').focus();return}document.activeElement?.blur();S.nt='';save([{c:'notes',id:'n'+rid(),v:{text,by:S.user,at:Date.now(),all:S.na}}],S.na?'Oznam vidia všetci.':'Poznámku vidia len šéfovia.')},
+ note(){const text=S.nt.trim();if(!text){$('nt').focus();return}document.activeElement?.blur();S.nt='';const all=!boss()||S.na;save([{c:'notes',id:'n'+rid(),v:{text,by:S.user,at:Date.now(),all}}],all?'Poznámku vidia všetci.':'Poznámku vidia len šéfovia.')},
  login(){const n=$('lname').value,p=$('lpw').value;S.last=n;run(()=>store.login(n,p))},
  setup(){const n=$('lname').value.trim(),p=$('lpw').value,c=$('lcode').value.trim();run(async()=>{await store.setup(n,p,c);history.replaceState(null,'',location.pathname)})},
  pw(){const a=$('pw0').value,b=$('pw1').value;run(async()=>{await store.changePw(a,b);S.dlg=null;dialog();toast('Heslo je zmenené.')})},
@@ -432,7 +442,7 @@ const F={
   const f=S.form;S.err=!f.from||!f.to?'Vyber dni.':f.to<f.from?'Deň „do“ je skôr ako deň „od“.':!f.all&&mins(f.h2)<=mins(f.h1)?'Hodina „do“ musí byť neskôr ako hodina „od“.':'';
   if(S.err)return draw();
   const a={...f,id:'a'+rid(),who:boss()&&who(f.who)?f.who:S.user,note:f.note.trim()};
-  const hit=S.d.shifts.filter(s=>s.date>=today()&&s.who.includes(a.who)&&absHit(a,s)).map(s=>ac(s)+' '+dm(s.date));
+  const hit=S.d.shifts.filter(s=>s.date>=today()&&s.who.includes(a.who)&&absHit(a,forP(s,a.who))).map(s=>ac(s)+' '+dm(s.date));
   S.form=blank();document.activeElement?.blur();
   save([{c:'abs',id:a.id,v:a},...(a.all?S.d.abs.filter(x=>x.who===a.who&&x.kind==='moz'&&x.from>=a.from&&x.from<=a.to).map(x=>({c:'abs',id:x.id,v:null})):[])],
    hit.length?boss()?`Zapísané. Vtedy už je v rozpise na ${hit.join(', ')}, meno je tam prečiarknuté.`:`Nahlásené. Vtedy už máš zapísanú ${hit.join(', ')} a šéf to uvidí pri tvojom mene.`:boss()?'Zapísané.':'Nahlásené, šéf to uvidí.')},
@@ -449,6 +459,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(t.id==='names')S.names=t.value;
  if(t.id==='nt')S.nt=t.value;
  if(t.dataset.x){S.dlg.s[t.dataset.x]=t.value;if(S.dlg.s.who.length)saveShift();else dialog()}
+ if(t.dataset.h)saveH($('hf').value,$('ht').value);
  if(t.dataset.p){const s=S.dlg.s,p=t.dataset.p;s.who=s.who.includes(p)?s.who.filter(x=>x!==p):[...s.who,p];tap.at=performance.now();tap.find=()=>$('c-'+p)?.closest('.p');saveShift()}});
 $('dlg').addEventListener('close',()=>{S.dlg=null;if(me()){S.err='';draw()}});
 setInterval(()=>{const c=$('cd'),s=c&&next();if(s)c.textContent=left(s)},30000);

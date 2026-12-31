@@ -1,5 +1,5 @@
 // Ukážka bez databázy: vymyslení ľudia, všetko len v pamäti stránky.
-import {add,monday,today,T,day1,order} from './lib.js';
+import {add,monday,today,T,day1,order,tidy} from './lib.js';
 
 const NAMES=['Peter Vzor','Marek Ukážka','Jana Skúšobná','Tomáš Príklad','Lukáš Testovací','Miro Novák','Jozef Kováč','Eva Horná','Stano Dolný','Dušan Malý'];
 const ROLES={0:'sef',1:'zas',2:'vid'};
@@ -14,6 +14,7 @@ export function demo(names=NAMES){
   shifts.push({id:date+'_'+t,date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:W[i][t].map(x=>'p'+P[(x+rot)%5])});
  }
  for(const off of[-7,0,7])for(let i=0;i<(off>0?3:7);i++){const date=add(m,off+i);shifts.push({id:date+'_N',date,t:'N',from:'18:00',to:'06:00',who:NOC[i].map(x=>'p'+x)})}
+ shifts.find(s=>s.t==='D'&&s.date===add(m,2)).h={['p'+P[1]]:'10:00-18:00'};
  for(const s of shifts)if(s.t==='D'&&[add(m,2),add(m,6)].includes(s.date))s.who.unshift('p0');
  const abs=[{...day1('p5','dov',add(m,7)),id:'a0',to:add(m,13)},
   {...day1('p4','nem',add(m,10)),id:'a1',all:false,note:'ukážka poznámky'},
@@ -31,5 +32,5 @@ export function demo(names=NAMES){
   async addPeople(l){await write(l.map(({n})=>({c:'people',id:'n'+k++,v:{n,r:'sof'}})));return l},
   async setNoc(who){d.noc=who;on({d})},
   async setRole(p,r){await write([{c:'people',id:p.id,v:{...p,r}}])},
-  async removePerson(p){await write([{c:'people',id:p.id,v:null},...d.abs.filter(a=>a.who===p.id).map(a=>({c:'abs',id:a.id,v:null})),...d.shifts.filter(s=>s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?{...s,who}:null}})])}
+  async removePerson(p){await write([{c:'people',id:p.id,v:null},...d.abs.filter(a=>a.who===p.id).map(a=>({c:'abs',id:a.id,v:null})),...d.shifts.filter(s=>s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?tidy({...s,who}):null}})])}
  }}

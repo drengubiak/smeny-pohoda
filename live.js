@@ -1,7 +1,7 @@
 // Skutočná prevádzka: prihlásenie a dáta vo Firebase. Čo kto smie, stráži firestore.rules.
 import {initializeApp,deleteApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,reauthenticateWithCredential,EmailAuthProvider,
  initializeFirestore,persistentLocalCache,doc,collection,query,where,getDocFromServer,onSnapshot,writeBatch} from './vendor/firebase.js';
-import {add,today,order,slug,pwNorm} from './lib.js';
+import {add,today,order,slug,pwNorm,tidy} from './lib.js';
 
 // Firebase chce e-mail, šoféri píšu len meno. Na túto adresu sa nič neposiela.
 const mail=login=>slug(login)+'@smeny.taxipohoda.com';
@@ -97,7 +97,7 @@ export function live(config){
    return{n:p.n,...c}},
   async removePerson(p){
    const t=today(),ab=d.abs.filter(a=>a.who===p.id).map(a=>({c:'abs',id:a.id,v:null}));
-   const sh=d.shifts.filter(s=>s.date>=t&&s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?{...s,who}:null}});
+   const sh=d.shifts.filter(s=>s.date>=t&&s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?tidy({...s,who}):null}});
    if(me.r==='sef'&&d.noc.includes(p.id))ab.push({c:'meta',id:'noc',v:{who:d.noc.filter(x=>x!==p.id)}});
    await batch([...ab,...sh,...users.filter(u=>u.pid===p.id).map(u=>({c:'users',id:u.id,v:null})),{c:'people',id:p.id,v:null}])}
  }}

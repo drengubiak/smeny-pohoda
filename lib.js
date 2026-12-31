@@ -28,7 +28,15 @@ export const T={
 export const MAX=5;
 export const nm=s=>T[s.t].n;
 export const ac=s=>T[s.t].ac;
-export const iv=s=>{const o=dn(s.date)*1440,a=o+mins(s.from);let b=o+mins(s.to);if(b<=a)b+=1440;return[a,b]};
+export const iv=s=>{if(s._iv)return s._iv;const o=dn(s.date)*1440,a=o+mins(s.from);let b=o+mins(s.to);if(b<=a)b+=1440;return[a,b]};
+
+/* Kto nejde celú smenu, má v s.h zapísané „od-do“. forP vráti smenu tak, ako ju robí on, part je popis k menu, tidy zahodí časy ľudí, ktorí už na smene nie sú. */
+export const forP=(s,id)=>{const h=s.h?.[id];if(!h)return s;
+ const[from,to]=h.split('-'),o=dn(s.date)*1440,late=mins(s.to)<=mins(s.from)&&mins(from)<mins(s.to);
+ const a=o+mins(from)+(late?1440:0);let b=o+mins(to);while(b<=a)b+=1440;
+ return{...s,from,to,_iv:[a,b]}};
+export const part=(s,id)=>{const h=s.h?.[id];if(!h)return'';const[a,b]=h.split('-');return b===s.to?'od '+hs(a):a===s.from?'do '+hs(b):hs(a)+' – '+hs(b)};
+export const tidy=s=>{const v={...s};if(v.h){v.h=Object.fromEntries(Object.entries(v.h).filter(([k])=>v.who.includes(k)));if(!Object.keys(v.h).length)delete v.h}return v};
 
 /* práva: sef a zas menia všetko, práva rozdáva len sef; vid je šofér, ktorý navyše vidí, kto kedy môže; sof vidí rozpis a hlási svoje dni */
 export const ROLE={sef:'Šéf',zas:'Zástupca',vid:'Prehľad',sof:'Šofér'};
@@ -46,14 +54,15 @@ export const absHit=(a,s)=>{
  const[x,y]=iv(s);
  for(let d=dn(a.from);d<=dn(a.to);d++)if(d*1440+mins(a.h1)<y&&x<d*1440+mins(a.h2))return true;
  return false};
-export const blocked=(abs,id,s)=>abs.find(a=>a.who===id&&a.kind!=='moz'&&absHit(a,s));
+export const blocked=(abs,id,s)=>abs.find(a=>a.who===id&&a.kind!=='moz'&&absHit(a,forP(s,id)));
 export const can=(abs,id,s)=>abs.some(a=>a.who===id&&a.kind==='moz'&&a.from===s.date);
 export const dayOf=(abs,id,d)=>{const l=abs.filter(a=>a.who===id&&d>=a.from&&d<=a.to);return l.find(a=>a.kind==='dov')||l.find(a=>a.kind==='nem')||l[0]};
 /* upozornenie, keď sa smeny prekrývajú alebo je medzi nimi menej ako 10 hodín */
 export function hint(shifts,id,s){
- const[x,y]=iv(s);
- for(const o of shifts){
-  if(o.id===s.id||!o.who.includes(id))continue;
+ const[x,y]=iv(forP(s,id));
+ for(const q of shifts){
+  if(q.id===s.id||!q.who.includes(id))continue;
+  const o=forP(q,id);
   const[a,b]=iv(o);
   if(a<y&&x<b)return'už má '+ac(o)+' '+hs(o.from)+' – '+hs(o.to);
   for(const[g,w]of[[x-b,T[o.t].po],[a-y,T[o.t].pred]])if(g>=0&&g<600)return g?hh(g/60)+' '+w:'hneď '+w;
@@ -62,7 +71,7 @@ export function hint(shifts,id,s){
 export const sum=l=>({n:new Set(l.map(s=>s.date)).size,h:l.reduce((n,s)=>{const[a,b]=iv(s);return n+(b-a)/60},0)});
 export const dni=n=>n+(n===1?' deň':n>1&&n<5?' dni':' dní');
 export const MN=['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
-export const hours=(shifts,id,m)=>shifts.filter(s=>s.who.includes(id)&&s.date>=m&&s.date<=add(m,6)).reduce((n,s)=>{const[a,b]=iv(s);return n+(b-a)/60},0);
+export const hours=(shifts,id,m)=>shifts.filter(s=>s.who.includes(id)&&s.date>=m&&s.date<=add(m,6)).reduce((n,s)=>{const[a,b]=iv(forP(s,id));return n+(b-a)/60},0);
 
 /* telefónne číslo ako heslo: 0905 123 456, 0905/123456 aj +421905123456 je to isté; iné heslá ostanú, ako sú */
 export const pwNorm=p=>/^[+\d\s/-]{9,}$/.test(p.trim())?p.replace(/[^\d+]/g,'').replace(/^(\+|00)421/,'0'):p;

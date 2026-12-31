@@ -15,7 +15,7 @@ Rozpis smien pre tím Taxi Pohoda. Webová appka, ktorú si každý uloží na p
 
 Práva stráži `firestore.rules` priamo v databáze, nielen vzhľad appky.
 
-**Poznámky** píše a maže šéf a zástupca, buď pre všetkých, alebo len pre seba.
+**Poznámky** môže pridať každý. Šéf a zástupca môžu napísať aj takú, ktorú vidia len oni, a mazať všetky, ostatní len svoje.
 
 Šéf môže šoférovi zapnúť aj **Píše si nočné**. Takí šoféri si medzi sebou sami menia nočné smeny, iné nie.
 
