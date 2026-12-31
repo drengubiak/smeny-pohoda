@@ -50,7 +50,8 @@ function login(){
 ${btn('Prihlásiť sa')}${modes('lm')}<p class="small mute">Ukážka, heslo je už vyplnené. Vyskúšaj si ju za šéfa, za zástupcu aj za niektorého šoféra.</p></form>`;
  if(S.setup)return top+`<form class="login panel" data-f="setup"><h1>Prvé nastavenie</h1><p>Vytvor účet šéfa. Ostatných potom pridá on v časti Šoféri.</p>
 <label>Meno a priezvisko šéfa<input id="lname" type="text" autocomplete="username" maxlength="40" required></label>
-<label>Heslo (aspoň 8 znakov)<input id="lpw" type="password" autocomplete="new-password" minlength="8" required></label>${err()}
+<label>Heslo (aspoň 8 znakov)<input id="lpw" type="password" autocomplete="new-password" minlength="8" required></label>
+<label>Kód na prvé nastavenie<input id="lcode" type="text" autocapitalize="none" autocomplete="off" value="${E(location.hash.slice(1))}" required></label>${err()}
 ${btn('Vytvoriť účet','Vytváram…')}</form>`;
  return top+`<form class="login panel" data-f="login"><h1>Rozpis smien</h1>
 <label>Meno a priezvisko<input id="lname" type="text" autocomplete="username" autocapitalize="words" value="${E(S.last)}" required></label>
@@ -238,7 +239,7 @@ const A={
 };
 const F={
  login(){const n=$('lname').value,p=$('lpw').value;S.last=n;run(()=>store.login(n,p))},
- setup(){const n=$('lname').value.trim(),p=$('lpw').value;run(()=>store.setup(n,p))},
+ setup(){const n=$('lname').value.trim(),p=$('lpw').value,c=$('lcode').value.trim();run(async()=>{await store.setup(n,p,c);history.replaceState(null,'',location.pathname)})},
  pw(){const a=$('pw0').value,b=$('pw1').value;run(async()=>{await store.changePw(a,b);S.dlg=null;toast('Heslo je zmenené.')})},
  newpw(){const p=who(S.dlg.id),t=$('tel').value.trim();if(t&&!person('x '+t).tel){S.err='Telefónne číslo má mať aspoň 9 číslic.';return dialog()}run(async()=>{S.dlg={k:'creds',l:[await store.resetPw(p,t)]}})},
  abs(){

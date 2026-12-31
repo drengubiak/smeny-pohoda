@@ -14,7 +14,8 @@ service cloud.firestore {
     function given(r) { return r in ['zas', 'vid', 'sof']; }
     function day(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function hour(s) { return s is string && s.matches('^[0-2][0-9]:[0-5][0-9]$'); }
-    // úplne prvé nastavenie: len kým neexistuje meta/start, a len v jednom zápise s ním
+    // úplne prvé nastavenie: len kým neexistuje meta/start, a len v jednom zápise s ním.
+    // meta/start vznikne iba s jednorazovým kódom, tu je len jeho odtlačok.
     function firstRun() {
       return signed()
         && !exists(/databases/$(db)/documents/meta/start)
@@ -23,7 +24,8 @@ service cloud.firestore {
 
     match /meta/start {
       allow get: if true;
-      allow create: if signed() && request.resource.data.keys().hasOnly(['at'])
+      allow create: if signed() && request.resource.data.keys().hasOnly(['at', 'code'])
+        && hashing.sha256(request.resource.data.code).toHexString().lower() == 'd0edd5efb36d95507ce0cb427b51ea802abd5c255811a05cdf785c6e29f197f5'
         && getAfter(mePath()).data.r == 'sef';
     }
 

@@ -22,9 +22,8 @@ Práva stráži `firestore.rules` priamo v databáze, nielen vzhľad appky.
 3. **Firestore Database:** vytvor databázu v Európe (`eur3`), v produkčnom režime.
 4. **Firestore → Rules:** vlož obsah súboru `firestore.rules` a daj **Publish**.
 5. **Nastavenia projektu → Vaše aplikácie → Web:** pridaj appku a skopíruj `firebaseConfig` do `config.js`.
-6. **Authentication → Settings → Authorized domains:** pridaj adresu, na ktorej appka beží.
-7. Hneď potom otvor appku. Ukáže „Prvé nastavenie“, kde vznikne účet šéfa. Dá sa to len raz.
-8. Šéf v časti Šoféri pridá ostatných. Prvé heslo je telefónne číslo, po prihlásení si ho každý musí zmeniť.
+6. Otvor appku. Ukáže „Prvé nastavenie“, kde vznikne účet šéfa. Dá sa to len raz a treba jednorazový kód; jeho SHA-256 odtlačok je v `firestore.rules`.
+7. Šéf v časti Šoféri pridá ostatných. Prvé heslo je telefónne číslo, po prihlásení si ho každý musí zmeniť.
 
 Kým je v `config.js` hodnota `null`, appka beží ako ukážka s vymyslenými menami.
 

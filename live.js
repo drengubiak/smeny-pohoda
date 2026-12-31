@@ -60,11 +60,11 @@ export function live(config){
    if(pwNorm(old)===pwNorm(pw))throw new Error('Nové heslo musí byť iné ako terajšie.');
    const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pwNorm(old)));await updatePassword(u,pwNorm(pw));
    if(me?.first)await batch([{c:'users',id:u.uid,v:{...me,first:false}}])},
-  // Úplne prvý účet: šéf. Pravidlá to dovolia len raz, kým neexistuje meta/start.
-  async setup(name,pw){creating=true;try{
+  // Úplne prvý účet: šéf. Pravidlá to dovolia len raz a len s jednorazovým kódom.
+  async setup(name,pw,code){creating=true;try{
    const u=(await createUserWithEmailAndPassword(auth,mail(name),pwNorm(pw))).user,pid=u.uid;
-   try{await batch([{c:'meta',id:'start',v:{at:today()}},{c:'users',id:u.uid,v:{pid,r:'sef',login:name,first:false}},{c:'people',id:pid,v:{n:name,r:'sef'}}])}
-   catch(e){await u.delete().catch(()=>{});throw e}}finally{creating=false}},
+   try{await batch([{c:'meta',id:'start',v:{at:today(),code}},{c:'users',id:u.uid,v:{pid,r:'sef',login:name,first:false}},{c:'people',id:pid,v:{n:name,r:'sef'}}])}
+   catch(e){await u.delete().catch(()=>{});throw e.code==='permission-denied'?new Error('Kód na prvé nastavenie nesedí.'):e}}finally{creating=false}},
   // Prvé heslo je telefónne číslo (alebo náhodné); číslo sa nikam neukladá a po prihlásení si ho každý musí zmeniť.
   async addPeople(l){const out=[];
    for(const{n,tel}of l){const c=await account(n,tel,(uid,login)=>batch([{c:'people',id:uid,v:{n,r:'sof'}},{c:'users',id:uid,v:{pid:uid,r:'sof',login,first:true}}]));out.push({n,...c})}
