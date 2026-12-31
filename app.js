@@ -102,7 +102,7 @@ const offs=(m=mon())=>{const l=S.d.abs.filter(a=>a.kind!=='moz'&&a.from<=add(m,6
 function myday(d){
  const L=S.d.shifts.filter(s=>s.date===d&&s.who.includes(S.user)).sort((a,b)=>iv(a)[0]-iv(b)[0]);
  const ab=S.d.abs.filter(a=>a.who===S.user&&a.kind!=='moz'&&d>=a.from&&d<=a.to);
- return L.map(s=>{const o=mates(s);return`<div class="b own c${s.t}"><small><b>${nm(s)}</b><span>${hm(s.from)} – ${hm(s.to)}</span></small>${o?`<span>Spolu s tebou: ${o}</span>`:'<span>Nikto ďalší na smene nie je.</span>'}</div>`}).join('')
+ return L.map(s=>{const o=mates(s);return`<div class="b own c${s.t}"><small><b>${nm(s)}</b><span>${hm(s.from)} – ${hm(s.to)}</span></small>${o?`<ul><li class="mute">Spolu s tebou</li>${o.split(', ').map(n=>`<li>${n}</li>`).join('')}</ul>`:'<span>Nikto ďalší na smene nie je.</span>'}</div>`}).join('')
  +ab.map(a=>`<div class="b e s"><span>${a.kind==='dov'?'Dovolenka':'Nahlásené, že nemôžeš'}${a.all?'':', '+hm(a.h1)+' – '+hm(a.h2)}</span></div>`).join('')}
 
 function block(date,t,s){

@@ -230,10 +230,9 @@ dialog::backdrop{background:rgba(4,6,5,.42)}
 .flow .b.own{background:linear-gradient(var(--c),var(--c)) 0 50%/3px calc(100% - 18px) no-repeat,color-mix(in srgb,var(--ink) 11%,var(--card))}
 .flow .b small{flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:0;width:86px;height:auto;margin:0;padding-left:13px;border:0;border-right:1px dashed var(--line);font-size:14px;line-height:1.12}
 .flow .b small span+span{font-size:12.5px}.flow .my .b small{width:104px;font-size:15px}
-.flow .b ul,.flow .b>span{flex:1;padding-left:12px;line-height:1.24}.flow .b li{display:inline;padding:0}
-.flow .b li:not(:last-child)::after{content:", "}
-.flow .b .no::after{content:"nemôže"}.flow .b li.no:not(:last-child)::after{content:"nemôže"}.flow .b .no{margin-right:6px}
+.flow .b ul,.flow .b>span{flex:1;padding-left:12px;line-height:1.24}.flow .b ul{padding-block:3px}.flow .b li{padding:1px 0}
 .flow .b.e{order:9;flex:1 1 0;min-height:38px;padding:0 6px;justify-content:center;gap:5px;background:none}
 .flow .b.e small{width:auto;padding:0;border:0;white-space:nowrap}.flow .b.e small span+span{display:none}.flow .b.e>span{flex:none;padding:0;font-size:13px}
 .flow .b.e.s{flex-grow:1}
 }
+.my .b li.mute{font-size:14px}
