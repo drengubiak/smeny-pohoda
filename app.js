@@ -37,9 +37,11 @@ function save(ops,msg){
 /* ---------- vzhľad ---------- */
 const IC={cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ok:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.4-3.6 2.8-5.5 6-5.5 1.3 0 2.4.3 3.4.9M14.5 17.5l2.3 2.3 4.2-4.6"/>',clk:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',ppl:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-3.6 3-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.9c2 .7 3.2 2.4 3.5 5.1"/>',l:'<path d="M14.5 5.5L8 12l6.5 6.5"/>',r:'<path d="M9.5 5.5L16 12l-6.5 6.5"/>',d:'<path d="M5.5 9.5L12 16l6.5-6.5"/>',plus:'<path d="M12 6v12M6 12h12"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-/* logo: v lište so „smeny“ vedľa seba, na prihlásení a v počítači pod sebou */
-const row='<svg class="logo lr" viewBox="0 0 3140 662" role="img" aria-label="Pohoda smeny"><use href="#logo" width="1950" height="662"/><use href="#smeny" x="1985" y="225" width="1140" height="321" transform="rotate(-5 2550 390)"/></svg>';
-const logo='<svg class="logo ls" viewBox="0 0 1950 965" role="img" aria-label="Pohoda smeny"><use href="#logo" width="1950" height="662"/><use href="#smeny" x="900" y="690" width="960" height="270" transform="rotate(-5 1380 825)"/></svg>';
+/* logo so „smeny“: vedľa seba na telefóne a na prihlásení, pod sebou v bočnom menu na počítači.
+   Nápis je obyčajná krivka bez vlastného výrezu, lebo iPhone naklonený výrez odstrihne. */
+const smeny=(x,y,k)=>`<use href="#smeny" transform="translate(${x} ${y}) rotate(-5) scale(${k}) translate(26 728)"/>`;
+const mark=(c,w,h,t)=>`<svg class="logo ${c}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Pohoda smeny"><use href="#logo" width="1950" height="662"/>${t}</svg>`;
+const logo=mark('lr',3150,662,smeny(1975,318,.243)),tall=mark('ls',1950,990,smeny(885,735,.2045));
 /* '' = podľa telefónu, inak light alebo dark; pamätá sa v tomto prehliadači */
 let mode='';try{mode=localStorage.getItem('smeny-vzhlad')||''}catch{}
 const setMode=v=>{mode=v;if(v)document.documentElement.dataset.mode=v;else delete document.documentElement.dataset.mode;try{localStorage.setItem('smeny-vzhlad',v)}catch{}};
@@ -230,7 +232,7 @@ function draw(){
  delete app.dataset.auth;
  const tabs=boss()?[['r','Rozpis','cal'],['n','Kto môže','ok'],['l','Šoféri','ppl']]:[['r','Rozpis','cal'],['n','Kedy môžem','clk'],...(sees()?[['k','Kto môže','ok']]:[])];
  if(!tabs.some(t=>t[0]===S.tab))S.tab='r';
- app.innerHTML=`<div class="app${flow()?' fl':''}"><aside><header>${row+logo}<button class="line ava" id="ava" data-a="prof" aria-label="${E(u.n)}, nastavenia a odhlásenie"><span>${E(u.n)}</span><i>${E(u.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</i></button></header>
+ app.innerHTML=`<div class="app${flow()?' fl':''}"><aside><header>${logo+tall}<button class="line ava" id="ava" data-a="prof" aria-label="${E(u.n)}, nastavenia a odhlásenie"><span>${E(u.n)}</span><i>${E(u.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</i></button></header>
 <nav aria-label="Menu">${tabs.map(([k,n,i])=>`<button data-a="tab" data-v="${k}" id="t${k}"${S.tab===k?' aria-current="page"':''}>${ic(i)}${n}</button>`).join('')}</nav></aside>
 <main>${S.tab==='r'?flow()?stat()+weeks():(boss()&&!S.my?'':`<div class="wrap top">${mine()}</div>`)+week():S.tab==='n'?cant():S.tab==='k'?matrix()+`<div class="wrap two"><section class="box panel"><h2>Kto má nahlásené voľno</h2>${absList(upcoming(),true)}</section></div>`:staff()}${NOTE?`<p class="wrap foot small mute">${E(NOTE)}</p>`:''}</main></div>`;
  if(a)$(a)?.focus({preventScroll:true})}
