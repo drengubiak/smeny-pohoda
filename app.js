@@ -112,7 +112,7 @@ ${strip(m,my)}<div class="tools">${seg('Čo zobraziť',[['','Všetci'],['1','Moj
  for(let i=0;i<7;i++){
   const d=add(m,i),L=S.d.shifts.filter(s=>s.date===d),g=t=>L.find(s=>s.t===t),X=L.filter(s=>s.t==='X').sort((a,b)=>a.from<b.from?-1:1);
   const xs=e=>X.filter(s=>(mins(s.from)>=1080)===e).map(s=>block(d,'X',s)).join(''),md=my?myday(d):'',is=d===today();
-  h+=`<article id="d${d}" class="day panel${is?' now':''}${my&&!md?' nil':''}" aria-label="${DL[D(d).getDay()]} ${dl(d)}"><div class="dh"><b>${D(d).getDate()}</b><span>${cap(DL[D(d).getDay()])}</span>${is?'<em class="tag cG">Dnes</em>':''}${my&&!md?'<span class="mute" style="text-align:right">bez smeny</span>':''}${boss()&&!my?`<button class="line" data-a="open" data-v="${d}|X|">+ Iné hodiny</button>`:''}</div>
+  h+=`<article id="d${d}" class="day panel${is?' now':''}${i>4?' we':''}${my&&!md?' nil':''}" aria-label="${DL[D(d).getDay()]} ${dl(d)}"><div class="dh"><b>${D(d).getDate()}</b><span>${cap(DL[D(d).getDay()])}</span>${is?'<em class="tag cG">Dnes</em>':''}${my&&!md?'<span class="mute" style="text-align:right">bez smeny</span>':''}${boss()&&!my?`<button class="line" data-a="open" data-v="${d}|X|">+ Iné hodiny</button>`:''}</div>
 ${my?(md?`<div class="col">${md}</div>`:''):`<div class="col">${block(d,'D',g('D'))}${xs(false)}</div><div class="col">${block(d,'V',g('V'))}${xs(true)}${block(d,'N',g('N'))}</div>`}</article>`}
  return h+'</div></div>'}
 

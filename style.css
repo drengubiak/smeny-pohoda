@@ -69,17 +69,23 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .strip i u[class]{background:var(--c);box-shadow:0 5px 14px color-mix(in srgb,var(--c) 60%,transparent)}
 .strip b{font-size:21px;font-weight:300;color:var(--ink);line-height:1.15}
 .strip .now b{color:var(--gi);font-weight:500}
-.week{display:grid;gap:10px}
-.day{padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.day.now{border-color:color-mix(in srgb,var(--g) 60%,transparent);box-shadow:0 0 22px var(--glow)}
-.dh{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:0 4px 2px 6px;min-height:44px}
+.week{display:grid;gap:18px;padding-top:8px}
+/* deň ako list z kalendára: farebná hlavička a dva krúžky */
+.day{position:relative;--h:color-mix(in srgb,var(--ink) 11%,var(--panel));padding:0 8px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.day::before,.day::after{content:"";position:absolute;z-index:1;top:-12px;width:9px;height:18px;border-radius:5px;background:var(--ink);box-shadow:0 0 0 3px var(--bg)}
+.day::before{left:26%}.day::after{right:26%}
+.day.we{--h:color-mix(in srgb,#ff5468 26%,var(--panel))}
+.day.now{--h:var(--g);border-color:color-mix(in srgb,var(--g) 60%,transparent);box-shadow:0 0 22px var(--glow)}
+.dh{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:0 -8px 2px;padding:4px 12px 0 14px;min-height:52px;background:var(--h);border-radius:21px 21px 0 0}
 .dh>b{font-size:30px;font-weight:300;line-height:1}.dh span{flex:1;line-height:1.15}
-.now .dh>b{color:var(--gi)}
+.now .dh{color:var(--gt)}
 .dh .line{min-height:36px;padding:0 12px;font-size:14px}
-.dh .tag{flex:none;font-style:normal}
+.dh .tag{flex:none;font-style:normal;background:var(--gt);color:var(--g);box-shadow:none}
+.now .dh .mute{color:inherit}
+.now .dh .line{background:color-mix(in srgb,var(--gt) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gt) 45%,transparent)}
 .col{display:flex;flex-direction:column;gap:6px}
 .b{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;flex:1 0 auto;width:100%;min-height:74px;text-align:left;border-radius:15px;padding:11px 11px 11px;
-background:linear-gradient(var(--c),var(--c)) 0 0/100% 4px no-repeat,linear-gradient(color-mix(in srgb,var(--c) var(--tint),transparent),transparent 60px),var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+background:linear-gradient(var(--c),var(--c)) 0 0/100% 4px no-repeat,linear-gradient(color-mix(in srgb,var(--c) var(--tint),transparent),transparent 60px),var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 38%,var(--line))}
 .b small{display:flex;justify-content:space-between;gap:6px;font-size:14px;line-height:18px;height:25px;margin-bottom:8px;border-bottom:1px dashed var(--line)}
 .b small span{white-space:nowrap}.b small span+span{color:var(--mute)}
 .b::before,.b::after{content:"";position:absolute;top:31px;width:11px;height:11px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
@@ -96,7 +102,7 @@ background:linear-gradient(var(--c),var(--c)) 0 0/100% 4px no-repeat,linear-grad
 .b.s{min-height:44px;flex-grow:0}
 button.b:hover{filter:brightness(1.05)}button.b.e:hover{border-color:var(--gi);color:var(--ink)}
 .my .day{grid-template-columns:minmax(0,1fr)}.my .b small{font-size:16px}
-.nil{padding-block:4px}
+.nil{padding-bottom:0}.nil .dh{margin-bottom:0;border-radius:21px}
 
 @media(min-width:1000px){
 .app{display:grid;grid-template-columns:214px minmax(0,1fr)}
@@ -109,9 +115,10 @@ main{padding:20px 12px 32px}
 .figs{justify-content:start;gap:56px}
 .strip{display:none}
 .week{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto auto auto;gap:0 8px}
-.day,.my .day{grid-row:span 3;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;padding:6px;border-radius:18px;row-gap:6px}
-.dh{flex-wrap:wrap;gap:2px 7px;padding:4px 4px 6px;align-content:flex-start}.dh .line{width:100%;margin-top:4px}
+.day,.my .day{grid-row:span 3;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;padding:0 6px 6px;border-radius:18px;row-gap:6px}
+.dh{flex-wrap:wrap;gap:2px 7px;margin:0 -6px;padding:12px 10px 8px;border-radius:17px 17px 0 0;align-content:flex-start}.dh .line{width:100%;margin-top:4px}
 .dh .tag,.b.e.s small span+span{display:none}
+.nil .dh{border-radius:17px 17px 0 0}.nil .dh .mute{flex:1 0 100%;text-align:left!important;font-size:14px}
 .b{padding-inline:9px}.b li{font-size:14.5px}
 .my .b small{height:auto;display:block}.my .b small span{display:block}.my .b::before,.my .b::after{display:none}
 }
