@@ -203,7 +203,13 @@ function draw(){
 const typing=()=>document.activeElement?.matches?.('input:not([type=checkbox]):not([readonly]),textarea,select');
 /* Zmena z databázy neprekreslí stránku pod rukami tomu, kto práve píše. */
 const refresh=()=>{if(typing()){dirty=true;return}draw();if(S.dlg)dialog()};
-document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!typing())refresh()},50));
+const toTop=()=>$('app').scrollTo({top:0,behavior:'instant'});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!typing())refresh();if(!keys())shut()},50));
+/* Klávesnica: kým sa píše, spodná lišta je skrytá; po zatvorení vráti okno na miesto, iPhone ho vie nechať posunuté. */
+const keys=()=>document.activeElement?.matches?.('input:not([type=checkbox]):not([type=date]):not([readonly]),textarea');
+const shut=()=>{document.body.classList.remove('kb');if(window.scrollY||window.visualViewport?.offsetTop)window.scrollTo(0,0)};
+document.addEventListener('focusin',()=>{if(keys())document.body.classList.add('kb')});
+window.visualViewport?.addEventListener('resize',()=>{if(!keys())shut()});
 
 function toast(msg,canUndo){clearTimeout(tt);$('toast').innerHTML=`<span>${E(msg)}</span>${canUndo?'<button data-a="undo">Vrátiť</button>':''}`;tt=setTimeout(()=>$('toast').textContent='',7000)}
 
@@ -212,7 +218,7 @@ const setDay=(id,d,k)=>{const a=dayOf(S.d.abs,id,d),n=k&&day1(id,k,d),ops=[];if(
 const saveShift=()=>{const s=S.dlg.s;save([{c:'shifts',id:s.id,v:s.who.length?{...s}:null}]);dialog()};
 async function run(fn){S.busy=true;S.err='';draw();if(S.dlg)dialog();try{await fn()}catch(e){S.err=say(e)}S.busy=false;draw();if(S.dlg)dialog()}
 const A={
- tab(v){S.tab=v;S.err='';$('toast').textContent='';draw();scrollTo(0,0)},
+ tab(v){S.tab=v;S.err='';$('toast').textContent='';draw();toTop()},
  prof(){openD({k:'prof'})},
  eye(v,b){const i=$(v),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Skryť':'Ukázať'},
  mode(v){setMode(v);draw();if(S.dlg)dialog()},
@@ -294,5 +300,5 @@ store.start(x=>{
   if(was&&!store.live)S.last=was;
   S.dlg=null;$('dlg').open&&$('dlg').close();S.tab='r';S.err='';S.my=false;S.mo=1;S.form=blank();
   S.off=isSef()&&new Date().getDay()===0?1:0; // v nedeľu šéf skladá ďalší týždeň
-  dirty=false;draw();scrollTo(0,0)}
+  dirty=false;draw();toTop()}
  else refresh()});
