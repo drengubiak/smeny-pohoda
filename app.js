@@ -3,7 +3,7 @@ import {demo} from './demo.js';
 import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso,forP,part,tidy} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 16:12';
+const VER='2026-12-31 16:19';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -295,7 +295,7 @@ function dialog(){
  const a=document.activeElement?.id,top=el.dataset.k===S.dlg.k?el.scrollTop:0;
  if(S.dlg.k==='pass'&&el.dataset.k==='pass'&&el.open)return upd(el);
  const tel=$('tel')?.value;el.innerHTML=h;el.dataset.k=S.dlg.k;if(tel&&$('tel'))$('tel').value=tel;if(!el.open)el.showModal();el.scrollTop=top;
- (a&&el.querySelector('#'+CSS.escape(a))||$('done'))?.focus({preventScroll:true});feel()}
+ (a&&el.querySelector('#'+CSS.escape(a)+':not(select)')||$('done'))?.focus({preventScroll:true});feel()}
 /* okno sa zasunie a až potom zavrie */
 function shutDlg(){
  const el=$('dlg');if(!el.open||el.classList.contains('bye'))return;
@@ -324,7 +324,7 @@ function draw(){
  const side=hasN()&&wide.matches?`<section class="nside"><h2>Poznámky</h2>${noteBox()}</section>`:'';if(side&&unread())sawN();
  app.innerHTML=`<div class="app${moving()}">${flow()?`<div class="pin">${hd}${top()}</div>${nv}`:`<aside>${hd}${nv}${side}</aside>`}
 <main${t0&&performance.now()-t0<IN?` class="in" style="${el(t0)}"`:''}>${S.tab==='r'?flow()?weeks():(boss()&&!S.my?deck():`<div class="wrap top">${mine()}</div>`)+week():S.tab==='n'?cant():S.tab==='k'?matrix()+`<div class="wrap two"><section class="box panel"><h2>Kto má nahlásené voľno</h2>${absList(upcoming(),true)}</section></div>`:S.tab==='s'?settings():S.tab==='p'?`<div class="wrap two"><section class="box panel notes"><h1>Poznámky</h1>${noteBox()}</section></div>`:staff()}${NOTE?`<p class="wrap foot small mute">${E(NOTE)}</p>`:''}</main></div>`;
- if(a)$(a)?.focus({preventScroll:true});
+ if(a&&!$(a)?.matches('select'))$(a)?.focus({preventScroll:true});
  settle();feel();
  if(flow()){const e=an&&$(an.id);if(fresh)place('d'+today());else if(e)app.scrollTo({top:app.scrollTop+e.offsetTop-edge()-y,behavior:'instant'})}}
 /* posunie deň tesne pod pás týždňa; fresh: kým sa človek obrazovky nedotkol, drží sa tam dnešok, aj keď ešte prichádzajú údaje */
@@ -386,7 +386,7 @@ function toast(msg,canUndo){clearTimeout(tt);$('toast').innerHTML=`<span>${E(msg
 /* ---------- akcie ---------- */
 const setDay=(id,d,k)=>{const a=dayOf(S.d.abs,id,d),n=k&&day1(id,k,d),ops=[];if(a&&a.id!==n?.id)ops.push({c:'abs',id:a.id,v:null});if(n)ops.push({c:'abs',id:n.id,v:n});return ops};
 const saveShift=()=>{const s=S.dlg.s=tidy(S.dlg.s);save([{c:'shifts',id:s.id,v:s.who.length?{...s}:null}]);dialog()};
-const saveH=(from,to)=>{const{id,p}=S.dlg,s=S.d.shifts.find(s=>s.id===id);if(!s)return;const h={...s.h};if(from===s.from&&to===s.to)delete h[p];else h[p]=from+'-'+to;save([{c:'shifts',id,v:tidy({...s,h})}]);dialog()};
+const saveH=(from,to)=>{const{id,p}=S.dlg,s=S.d.shifts.find(s=>s.id===id);if(!s)return;const h={...s.h};if(from===s.from&&to===s.to)delete h[p];else h[p]=from+'-'+to;save([{c:'shifts',id,v:tidy({...s,h})}])};
 async function run(fn){S.busy=true;S.err='';draw();if(S.dlg)dialog();try{await fn()}catch(e){S.err=say(e)}S.busy=false;draw();if(S.dlg)dialog()}
 const A={
  tab(v){const o='rnklps';if(v==='p'){markN=seenN;seenN=sawN()}if(v!==S.tab)move(o.indexOf(v)>o.indexOf(S.tab)?'n':'p',true);if(v==='r'){if(boss())S.my=false;home()}S.tab=v;S.err='';$('toast').textContent='';toTop();draw()},
@@ -410,7 +410,7 @@ const A={
  clear(){S.dlg.s.who=[];saveShift()},
  close(){const b=S.dlg?.back;if(!b)return shutDlg();const s=S.d.shifts.find(x=>x.id===b.s.id);S.dlg=s?{k:'shift',s:{...s,who:[...s.who]}}:b;dialog()},
  hrs(v){const[id,p]=v.split('|');openD({k:'hrs',id,p,back:S.dlg?.k==='shift'?S.dlg:null})},
- hfull(){const s=S.d.shifts.find(s=>s.id===S.dlg.id);saveH(s.from,s.to)},
+ hfull(){const s=S.d.shifts.find(s=>s.id===S.dlg.id);saveH(s.from,s.to);dialog()},
  offs(v){if(v)S.off=+v;openD({k:'offs'})},
  allabs(){S.dlg=null;dialog();A.tab(boss()?'n':'k')},
  kind(v){S.form.kind=v;draw()},
@@ -458,6 +458,8 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(t.dataset.noc){const id=t.dataset.noc;run(()=>store.setNoc(t.checked?[...S.d.noc,id]:S.d.noc.filter(x=>x!==id)))}
  if(t.id==='names')S.names=t.value;
  if(t.id==='nt')S.nt=t.value;
+ /* iPhone po výbere otvorí zoznam znova, ak sa naň vráti kurzor, preto ho políčko hneď pustí */
+ if(t.dataset.x||t.dataset.h)t.blur();
  if(t.dataset.x){S.dlg.s[t.dataset.x]=t.value;if(S.dlg.s.who.length)saveShift();else dialog()}
  if(t.dataset.h)saveH($('hf').value,$('ht').value);
  if(t.dataset.p){const s=S.dlg.s,p=t.dataset.p;s.who=s.who.includes(p)?s.who.filter(x=>x!==p):[...s.who,p];tap.at=performance.now();tap.find=()=>$('c-'+p)?.closest('.p');saveShift()}});
