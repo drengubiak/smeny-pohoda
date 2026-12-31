@@ -359,3 +359,19 @@ input[type=checkbox]:checked::after{animation:tick .3s cubic-bezier(.3,1.6,.5,1)
 .b li[data-a]{cursor:pointer;border-radius:7px;margin-inline:-5px;padding:3px 5px}
 @media(hover:hover){.b li[data-a]:hover{background:color-mix(in srgb,var(--bt) 13%,transparent)}}
 .hb{flex:none;min-height:36px;padding:0 12px;font-size:14px;margin-right:-4px}
+
+/* ---------- záznam činnosti ako terminál ---------- */
+dialog[data-k=log]{max-width:780px;background:#06080a;color:#cfd8d3;-webkit-backdrop-filter:none;backdrop-filter:none;height:88dvh}
+.tm{min-height:100%;font:400 13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.th0{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;height:48px;padding:0 4px 0 16px;background:#14181b;border-bottom:1px solid #262c30}
+.th0 i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.th0 i+i{background:#febc2e}.th0 i+i+i{background:#28c840}
+.th0 h2{flex:1;text-align:center;font:inherit;color:#9aa5a0}.th0 button{width:44px;padding:0;display:grid;place-items:center;color:#cfd8d3}
+.tb{padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
+.tp{color:#7ee787}.tp b{color:#e6edf3;font-weight:400}.tq{color:#8b9691;padding:8px 0}
+.to{display:block;min-height:40px;padding:0;color:#79c0ff;font:inherit}
+.td{margin:16px 0 6px;color:#e3b341;border-bottom:1px dashed #2b3236;padding-bottom:4px}
+.tr{display:grid;grid-template-columns:66px minmax(0,1fr);gap:0 10px;padding:4px 0}.tr time{color:#7d8b85}.tr b{color:#e6edf3;font-weight:600}
+.tr p{overflow-wrap:anywhere;padding-left:14px;text-indent:-14px}.ta{color:#7ee787}.tx{color:#ff8f87}.tc{color:#d2a8ff}
+.tb .td+.tr{padding-top:2px}.tb>.tp:last-child{margin-top:14px}
+.cur{display:inline-block;width:8px;height:15px;vertical-align:-3px;background:#7ee787}
+@media(prefers-reduced-motion:no-preference){.cur{animation:cur 1.1s steps(1) infinite}@keyframes cur{50%{opacity:0}}}

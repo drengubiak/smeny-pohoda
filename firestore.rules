@@ -137,5 +137,15 @@ service cloud.firestore {
         && (edits() || (request.resource.data.by == me().pid && request.resource.data.all == true));
       allow delete: if inTeam() && (edits() || resource.data.by == me().pid);
     }
+
+    // záznam činnosti: riadok pridá každý len za seba, číta ho šéf a zástupca,
+    // nikto ho nemôže prepísať a zmazať sa dá až po 90 dňoch
+    match /log/{id} {
+      allow read: if edits();
+      allow create: if inTeam() && request.resource.data.keys().hasOnly(['at', 'by', 'l'])
+        && request.resource.data.by == me().pid && request.resource.data.at is int
+        && request.resource.data.l is list && request.resource.data.l.size() > 0 && request.resource.data.l.size() <= 10;
+      allow delete: if edits() && resource.data.at < request.time.toMillis() - 7776000000;
+    }
   }
 }

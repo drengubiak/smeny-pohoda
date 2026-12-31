@@ -22,11 +22,12 @@ export function demo(names=NAMES){
  const C={0:[0,1,2,3,4],1:[0,1,2,3,4],2:[1,2,3],3:[0,1,3,4,5],4:[0,1,2,4,5],6:[0,1,5],7:[0,2,3,4,6]};
  for(const i in C)for(const x of C[i])abs.push(day1('p'+i,'moz',add(m,7+x)));
  const now=Date.now(),notes=[{id:'o1',text:'V pondelok ráno nech každý skontroluje tlak v pneumatikách.',by:'p0',at:now-3e6,all:true},{id:'o2',text:'Zavolať do servisu kvôli druhému autu.',by:'p1',at:now-9e7,all:false}];
- const d={people,shifts,abs,noc:['p3','p4'],notes};let on,k=0;
- const write=async ops=>{for(const{c,id,v}of ops){const i=d[c].findIndex(x=>x.id===id);if(v){const o={...v,id};if(i<0)d[c].push(o);else d[c][i]=o}else if(i>=0)d[c].splice(i,1)}d.people.sort(order);on({d})};
+ const d={people,shifts,abs,noc:['p3','p4'],notes,log:[{id:'l1',at:now-9e7,by:'p3',l:['+ '+names[4]+' → nočná '+'(ukážka)']},{id:'l2',at:now-4e6,by:'p0',l:['+ poznámka: '+notes[0].text]},{id:'l3',at:now-3.1e6,by:'p1',l:['~ ukážka zmeny hodín: od 10']}]};let on,k=0,tail=null;
+ const write=async ops=>{for(const{c,id,v}of ops){const i=d[c].findIndex(x=>x.id===id);if(v){const o={...v,id};if(i<0)d[c].push(o);else d[c][i]=o}else if(i>=0)d[c].splice(i,1)}d.people.sort(order);on({d});tail?.()};
  return{live:false,people,
   start(cb){on=cb;on({d,user:null,ready:true})},
   write,
+  log(days,cb){tail=()=>cb(d.log.filter(x=>x.at>=Date.now()-days*864e5));setTimeout(()=>tail?.(),60);return()=>tail=null},
   async login(pid){on({user:pid})},
   async logout(){on({user:null})},
   async addPeople(l){await write(l.map(({n})=>({c:'people',id:'n'+k++,v:{n,r:'sof'}})));return l},

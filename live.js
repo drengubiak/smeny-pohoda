@@ -62,6 +62,10 @@ export function live(config){
  return{live:true,
   start(cb){on=cb;onAuthStateChanged(auth,u=>{if(!trying)entered(u)})},
   write:batch,
+  // Záznam činnosti sa číta, len kým je otvorené jeho okno. Čo má viac ako 90 dní, sa pritom zmaže.
+  log(days,cb){
+   const c=collection(db,'log'),old=onSnapshot(query(c,where('at','<',Date.now()-91*864e5)),s=>{old();const l=rows(s).slice(0,300);if(l.length)batch(l.map(x=>({c:'log',id:x.id,v:null}))).catch(()=>{})},()=>{});
+   return onSnapshot(query(c,where('at','>=',Date.now()-days*864e5)),s=>cb(rows(s)),()=>cb(null))},
   // Po obnovení hesla má človek nový účet „meno 2“. Píše stále len meno, appka si správny účet nájde sama.
   async login(name,pw){
    trying=true;let last;

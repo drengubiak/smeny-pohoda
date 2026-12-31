@@ -3,7 +3,7 @@ import {demo} from './demo.js';
 import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso,forP,part,tidy} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 16:19';
+const VER='2026-12-31 16:22';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -36,8 +36,30 @@ const nowM=()=>{const n=new Date();return dn(today())*1440+n.getHours()*60+n.get
 /* Zapíše zmeny a zapamätá si opačné, aby sa dali vrátiť. ops: {c: kolekcia, id, v: hodnota alebo null} */
 function save(ops,msg){
  undo=ops.map(({c,id})=>({c,id,v:S.d[c].find(x=>x.id===id)||null}));
- const p=store.write(ops);if(msg)toast(msg,true);
+ const p=put(ops);if(msg)toast(msg,true);
  return p.catch(e=>toast('Neuložilo sa. '+say(e)))}
+
+/* ---------- záznam činnosti ----------
+   Ku každej zmene sa v tom istom zápise uloží, kto ju urobil, kedy a čo presne. + pridané, - odobraté, ~ zmenené. Čítajú ho len šéfovia. */
+function lines(ops){
+ const out=[],N=id=>who(id)?.n||'bývalý kolega',cut=t=>t.replace(/\s+/g,' ').slice(0,110);
+ for(const{c,id,v}of ops){
+  const o=S.d[c]?.find(x=>x.id===id);
+  if(c==='shifts'){
+   const s=v||o;if(!s)continue;
+   const L=s=>(s.t==='X'?'iné hodiny '+hs(s.from)+' – '+hs(s.to):nm(s).toLowerCase())+', '+DS[D(s.date).getDay()].toLowerCase()+' '+dm(s.date),a=o?.who||[],b=v?.who||[];
+   for(const p of b)if(!a.includes(p))out.push(`+ ${N(p)} → ${L(s)}${part(v,p)?', '+part(v,p):''}`);else if((o.h?.[p]||'')!==(v.h?.[p]||''))out.push(`~ ${N(p)}, ${L(s)}: ${part(v,p)||'celá smena'}`);
+   for(const p of a)if(!b.includes(p))out.push(`- ${N(p)} ← ${L(s)}`);
+   if(o&&v&&(o.from!==v.from||o.to!==v.to))out.push(`~ ${L(o)} → ${hs(v.from)} – ${hs(v.to)}`)}
+  if(c==='abs'){const t=a=>(a.kind==='moz'?'môže':a.kind==='nem'?'nemôže':'dovolenka')+' '+range(a)+(a.note?', „'+a.note+'“':'');if(v)out.push(`${o?'~':'+'} ${N(v.who)}: ${t(v)}`);else if(o)out.push(`- ${N(o.who)}: ${t(o)}`)}
+  if(c==='notes'){if(v)out.push(`+ poznámka${v.all?'':' pre šéfov'}: ${cut(v.text)}`);else if(o)out.push(`- poznámka: ${cut(o.text)}`)}}
+ return out.length>9?[...out.slice(0,8),`… a ďalšie zmeny: ${out.length-8}`]:out}
+const logOp=l=>({c:'log',id:'l'+rid(),v:{at:Date.now(),by:S.user,l:l.map(x=>x.slice(0,200))}});
+/* keby databáza záznam odmietla, zmena sa uloží aj bez neho */
+const put=ops=>{const l=lines(ops);return l.length?store.write([...ops,logOp(l)]).catch(e=>{if(/permission/.test(e?.code||e?.message||''))return store.write(ops);throw e}):store.write(ops)};
+const jot=(...l)=>store.write([logOp(l.slice(0,9))]).catch(()=>{});
+let offLog=null;
+function openLog(days){offLog?.();S.dlg={k:'log',days,rows:S.dlg?.rows,seen:S.dlg?.seen};dialog();offLog=store.log(days,x=>{if(S.dlg?.k==='log'){S.dlg.rows=x;dialog()}})}
 
 /* ---------- vzhľad ---------- */
 const IC={cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ok:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.4-3.6 2.8-5.5 6-5.5 1.3 0 2.4.3 3.4.9M14.5 17.5l2.3 2.3 4.2-4.6"/>',clk:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',ppl:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-3.6 3-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.9c2 .7 3.2 2.4 3.5 5.1"/>',l:'<path d="M14.5 5.5L8 12l6.5 6.5"/>',r:'<path d="M9.5 5.5L16 12l-6.5 6.5"/>',d:'<path d="M5.5 9.5L12 16l6.5-6.5"/>',plus:'<path d="M12 6v12M6 12h12"/>',x:'<path d="M7 7l10 10M17 7L7 17"/>',note:'<path d="M6 3.8h12a2.2 2.2 0 0 1 2.2 2.2v8.2L14.2 20.2H6A2.2 2.2 0 0 1 3.8 18V6A2.2 2.2 0 0 1 6 3.8z"/><path d="M20 14.2h-3.8a2 2 0 0 0-2 2V20M8 8.6h8M8 12.4h4.5"/>',set:'<path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15.2" cy="7" r="2.3"/><circle cx="8.8" cy="17" r="2.3"/>'};
@@ -262,6 +284,7 @@ function noteBox(){
 const settings=()=>`<div class="wrap two"><section class="box panel set"><h1>Nastavenia</h1><p><b>${E(me().n)}</b><br><span class="mute">${ROLE[me().r]}</span></p>
 <h2>Vzhľad</h2>${modes('sm')}
 <h2>Appka</h2><button class="line" data-a="refresh" id="rf">Obnoviť appku</button><p class="small mute">Načíta najnovšiu verziu a čerstvý rozpis. Teraz máš verziu ${dm(VER.slice(0,10))} ${VER.slice(0,4)} o ${VER.slice(11)}.</p>
+${boss()?'<h2>Záznam činnosti</h2><button class="line" data-a="log">Otvoriť záznam</button><p class="small mute">Kto, čo a kedy zmenil, s presným časom. Vidia ho len šéfovia.</p>':''}
 <h2>Účet</h2>${store.live?'<button class="line" data-a="pass">Zmeniť heslo</button>':''}<button class="line" data-a="out">Odhlásiť sa</button></section></div>`;
 
 /* ---------- okná ---------- */
@@ -287,14 +310,22 @@ const DLG={
  offs(){const m=mon(),by=offs();return head('V',by.length?'Kto nemôže':'Nikto nehlási voľno',dl(m)+' – '+dl(add(m,6)))+`<div class="sb">${by.length?`<ul class="offs">${by.map(([p,x])=>`<li><b>${E(p.n)}</b><span>${x.map(a=>(a.kind==='dov'?'dovolenka ':'')+range(a)+(a.note?', '+E(a.note):'')).join(', ')}</span></li>`).join('')}</ul>`:''}</div><div class="sf"><button class="line" data-a="allabs">Celý prehľad</button>${done}</div>`},
  ask({t,p,yes,a,v}){return head('V',t,p)+`<div class="sf" style="border:0"><button class="line" data-a="close">Nechať tak</button><button class="main" data-a="${a}" data-v="${v}" id="done">${yes}</button></div>`},
  creds({l}){return head('G',l.length>1?'Prihlasovacie údaje':'Heslo pre: '+E(l[0].n),'Heslá sa ukážu len teraz. Skopíruj ich a pošli každému len to jeho. Po prihlásení si ho zmení.')+`<ul class="sb creds">${l.map(x=>`<li><span class="mute small">Meno</span><code>${E(x.n)}</code><span class="mute small">Prvé heslo</span><code>${E(x.pw)}</code></li>`).join('')}</ul><div class="sf"><button class="line" data-a="copypw">Kopírovať všetko</button>${done}</div>`},
+ /* okno ako terminál, najnovšie je dole */
+ log({days,rows}){
+  const l=rows&&[...rows].sort((a,b)=>a.at-b.at);let day='';
+  const body=l===undefined?'<p class="tq">načítavam…</p>':l===null?'<p class="tq">Záznam sa nepodarilo načítať.</p>':!l.length?'<p class="tq">Zatiaľ žiadna zmena.</p>':l.map(x=>{const t=new Date(x.at),d=iso(t),h=d!==day?`<p class="td">${DL[t.getDay()]} ${dl(d)}</p>`:'';day=d;
+   return h+`<div class="tr"><time>${t.toTimeString().slice(0,8)}</time><div><b>${E(who(x.by)?.n||'bývalý kolega')}</b>${x.l.map(q=>`<p class="${q[0]==='+'?'ta':q[0]==='-'?'tx':'tc'}">${E(q)}</p>`).join('')}</div></div>`}).join('');
+  return`<div class="tm"><div class="th0"><i></i><i></i><i></i><h2 id="dlgT">záznam činnosti</h2><button type="button" data-a="close" id="done" aria-label="Zavrieť">${ic('x')}</button></div><div class="tb"><p class="tp">pohoda@smeny ~ % <b>zaznam --dni ${days}</b></p>${days<90?`<button type="button" class="to" data-a="logmore">[ ukázať ${days<30?30:90} dní ]</button>`:''}${body}<p class="tp">pohoda@smeny ~ % <i class="cur"></i></p></div></div>`},
  pass(){return head('G','Zmeniť heslo','')+`<div class="sb" style="padding-top:12px">${pwForm('main')}</div><div class="sf"><button class="line" type="button" data-a="close" style="flex:1">Zavrieť</button></div>`}
 };
 function dialog(){
  const el=$('dlg'),h=S.dlg&&DLG[S.dlg.k](S.dlg);
  if(!h){if(el.open)el.close();return}
- const a=document.activeElement?.id,top=el.dataset.k===S.dlg.k?el.scrollTop:0;
+ const a=document.activeElement?.id,top=el.dataset.k===S.dlg.k?el.scrollTop:0,isL=S.dlg.k==='log',low=isL&&el.open?el.scrollHeight-el.scrollTop:0;
  if(S.dlg.k==='pass'&&el.dataset.k==='pass'&&el.open)return upd(el);
  const tel=$('tel')?.value;el.innerHTML=h;el.dataset.k=S.dlg.k;if(tel&&$('tel'))$('tel').value=tel;if(!el.open)el.showModal();el.scrollTop=top;
+ /* záznam drží miesto odspodu; kto je na konci, vidí nové riadky hneď */
+ if(isL){el.scrollTop=!S.dlg.seen||low-el.clientHeight<90?el.scrollHeight:el.scrollHeight-low;if(S.dlg.rows)S.dlg.seen=true}
  (a&&el.querySelector('#'+CSS.escape(a)+':not(select)')||$('done'))?.focus({preventScroll:true});feel()}
 /* okno sa zasunie a až potom zavrie */
 function shutDlg(){
@@ -393,6 +424,8 @@ const A={
  jump(v){if(+v!==S.off)move(+v>S.off?'n':'p');S.off=Math.max(-8,+v);if(!S.off)fresh=true;toTop();draw()},
  mysh(){S.dlg=null;dialog();S.tab='r';S.my=true;home();draw()},
  pass(){openD({k:'pass'})},
+ log(){S.err='';S.dlg=null;openLog(7)},
+ logmore(){openLog(S.dlg.days<30?30:90)},
  na(v){S.na=!!v;draw()},
  delnote(v){save([{c:'notes',id:v,v:null}],'Poznámka je zmazaná.')},
  refresh(v,b){b.disabled=true;b.textContent='Obnovujem…';renew(true)},
@@ -426,18 +459,18 @@ const A={
   save(setDay(id,d,!a?'moz':a.kind==='moz'?'nem':''))},
  delabs(v){save([{c:'abs',id:v,v:null}],'Zrušené.')},
  person(v){openD({k:'person',id:v})},
- role(v){const p=who(S.dlg.id);if(p.r!==v)run(()=>store.setRole(p,v))},
+ role(v){const p=who(S.dlg.id);if(p.r!==v)run(async()=>{await store.setRole(p,v);jot(`~ ${p.n}: práva ${ROLE[v]}`)})},
  askdel(v){const p=who(v);openD({k:'ask',t:`Odobrať: ${E(p.n)}?`,p:'Zmizne zo zoznamu aj z budúcich smien a už sa neprihlási. Nedá sa to vrátiť.',yes:'Odobrať',a:'delp',v})},
- delp(v){const p=who(v);S.dlg=null;dialog();run(async()=>{await store.removePerson(p);toast('Odobraté: '+p.n+'.')})},
+ delp(v){const p=who(v);S.dlg=null;dialog();run(async()=>{await store.removePerson(p);jot(`- šofér ${p.n}`);toast('Odobraté: '+p.n+'.')})},
  copypw(){const t=S.dlg.l.map(x=>`Rozpis smien: ${location.origin+location.pathname}\nOtvor odkaz v Safari, daj Zdieľať a Pridať na plochu. Prihlás sa až v appke z plochy.\nMeno: ${x.n}\nPrvé heslo: ${x.pw}\nPotom si zvolíš vlastné heslo, to prvé prestane platiť.`).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Skopírované.'),()=>toast('Nepodarilo sa skopírovať, označ text prstom.'))},
- undo(){if(undo){const u=undo;undo=null;$('toast').textContent='';store.write(u).catch(e=>toast(say(e)))}}
+ undo(){if(undo){const u=undo;undo=null;$('toast').textContent='';put(u).catch(e=>toast(say(e)))}}
 };
 const F={
  note(){const text=S.nt.trim();if(!text){$('nt').focus();return}document.activeElement?.blur();S.nt='';const all=!boss()||S.na;save([{c:'notes',id:'n'+rid(),v:{text,by:S.user,at:Date.now(),all}}],all?'Poznámku vidia všetci.':'Poznámku vidia len šéfovia.')},
  login(){const n=$('lname').value,p=$('lpw').value;S.last=n;run(()=>store.login(n,p))},
  setup(){const n=$('lname').value.trim(),p=$('lpw').value,c=$('lcode').value.trim();run(async()=>{await store.setup(n,p,c);history.replaceState(null,'',location.pathname)})},
- pw(){const a=$('pw0').value,b=$('pw1').value;run(async()=>{await store.changePw(a,b);S.dlg=null;dialog();toast('Heslo je zmenené.')})},
- newpw(){const p=who(S.dlg.id),t=$('tel').value.trim();if(t&&!person('x '+t).tel){S.err='Telefónne číslo má mať aspoň 9 číslic.';return dialog()}run(async()=>{S.dlg={k:'creds',l:[await store.resetPw(p,t)]}})},
+ pw(){const a=$('pw0').value,b=$('pw1').value;const fst=S.first;run(async()=>{await store.changePw(a,b);jot(fst?'+ prvé prihlásenie, vlastné heslo':'~ zmena vlastného hesla');S.dlg=null;dialog();toast('Heslo je zmenené.')})},
+ newpw(){const p=who(S.dlg.id),t=$('tel').value.trim();if(t&&!person('x '+t).tel){S.err='Telefónne číslo má mať aspoň 9 číslic.';return dialog()}run(async()=>{S.dlg={k:'creds',l:[await store.resetPw(p,t)]};jot(`~ ${p.n}: nové prvé heslo`)})},
  abs(){
   const f=S.form;S.err=!f.from||!f.to?'Vyber dni.':f.to<f.from?'Deň „do“ je skôr ako deň „od“.':!f.all&&mins(f.h2)<=mins(f.h1)?'Hodina „do“ musí byť neskôr ako hodina „od“.':'';
   if(S.err)return draw();
@@ -449,13 +482,13 @@ const F={
  addp(){
   const l=$('names').value.split('\n').map(person).filter(p=>p.n),dup=l.filter((x,i)=>[...S.d.people,...l.slice(0,i)].some(p=>p.n.toLowerCase()===x.n.toLowerCase())).map(x=>x.n);
   if(dup.length){S.err='Toto meno je tam dvakrát alebo už je v zozname: '+dup.join(', ')+'.';return draw()}
-  if(l.length)run(async()=>{const c=await store.addPeople(l);S.names='';if(store.live)S.dlg={k:'creds',l:c};else toast('Pridané: '+l.map(x=>x.n).join(', ')+'.')})}
+  if(l.length)run(async()=>{const c=await store.addPeople(l);S.names='';jot(...l.map(x=>`+ šofér ${x.n}`));if(store.live)S.dlg={k:'creds',l:c};else toast('Pridané: '+l.map(x=>x.n).join(', ')+'.')})}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){touch(b);A[b.dataset.a](b.dataset.v,b);feel()}else if(e.target===$('dlg'))shutDlg()});
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.()});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(k){S.form[k]=t.type==='checkbox'?t.checked:t.value;if(k==='from'&&S.form.to<t.value){S.form.to=t.value;$('to').value=t.value}if(k==='from')$('to').min=t.value;if(k==='all')draw()}
- if(t.dataset.noc){const id=t.dataset.noc;run(()=>store.setNoc(t.checked?[...S.d.noc,id]:S.d.noc.filter(x=>x!==id)))}
+ if(t.dataset.noc){const id=t.dataset.noc;const on=t.checked;run(async()=>{await store.setNoc(on?[...S.d.noc,id]:S.d.noc.filter(x=>x!==id));jot(`~ ${who(id)?.n}: píše si nočné, ${on?'zapnuté':'vypnuté'}`)})}
  if(t.id==='names')S.names=t.value;
  if(t.id==='nt')S.nt=t.value;
  /* iPhone po výbere otvorí zoznam znova, ak sa naň vráti kurzor, preto ho políčko hneď pustí */
@@ -463,7 +496,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(t.dataset.x){S.dlg.s[t.dataset.x]=t.value;if(S.dlg.s.who.length)saveShift();else dialog()}
  if(t.dataset.h)saveH($('hf').value,$('ht').value);
  if(t.dataset.p){const s=S.dlg.s,p=t.dataset.p;s.who=s.who.includes(p)?s.who.filter(x=>x!==p):[...s.who,p];tap.at=performance.now();tap.find=()=>$('c-'+p)?.closest('.p');saveShift()}});
-$('dlg').addEventListener('close',()=>{S.dlg=null;if(me()){S.err='';draw()}});
+$('dlg').addEventListener('close',()=>{offLog?.();offLog=null;S.dlg=null;if(me()){S.err='';draw()}});
 setInterval(()=>{const c=$('cd'),s=c&&next();if(s)c.textContent=left(s)},30000);
 
 /* ---------- nová verzia ----------

@@ -15,6 +15,8 @@ Rozpis smien pre tím Taxi Pohoda. Webová appka, ktorú si každý uloží na p
 
 Práva stráži `firestore.rules` priamo v databáze, nielen vzhľad appky.
 
+**Záznam činnosti** v Nastaveniach ukazuje šéfovi a zástupcovi, kto, čo a kedy zmenil. Drží sa 90 dní.
+
 **Poznámky** môže pridať každý. Šéf a zástupca môžu napísať aj takú, ktorú vidia len oni, a mazať všetky, ostatní len svoje.
 
 Šéf môže šoférovi zapnúť aj **Píše si nočné**. Takí šoféri si medzi sebou sami menia nočné smeny, iné nie.
