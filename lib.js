@@ -24,11 +24,10 @@ export const T={
  D:{n:'Denná',ac:'dennú',po:'po dennej',pred:'pred dennou',from:'06:00',to:'18:00'},
  V:{n:'Večerná',ac:'večernú',po:'po večernej',pred:'pred večernou',from:'18:00',to:'24:00'},
  N:{n:'Nočná',ac:'nočnú',po:'po nočnej',pred:'pred nočnou',from:'18:00',to:'06:00'},
- X:{n:'Vlastná',ac:'smenu',po:'po inej smene',pred:'pred inou smenou'}};
+ X:{n:'Iné hodiny',ac:'smenu',po:'po inej smene',pred:'pred inou smenou'}};
 export const MAX=5;
-const early=s=>s.t==='X'&&s.from==='06:00'&&s.to==='12:00';
-export const nm=s=>early(s)?'Ranná':T[s.t].n;
-export const ac=s=>early(s)?'rannú':T[s.t].ac;
+export const nm=s=>T[s.t].n;
+export const ac=s=>T[s.t].ac;
 export const iv=s=>{const o=dn(s.date)*1440,a=o+mins(s.from);let b=o+mins(s.to);if(b<=a)b+=1440;return[a,b]};
 
 /* práva: sef a zas menia všetko, práva rozdáva len sef; vid je šofér, ktorý navyše vidí, kto kedy môže; sof vidí rozpis a hlási svoje dni */

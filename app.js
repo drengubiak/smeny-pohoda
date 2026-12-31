@@ -3,7 +3,7 @@ import {demo} from './demo.js';
 import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 15:57';
+const VER='2026-12-31 16:01';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -229,11 +229,11 @@ function period(){
  const d=new Date(),x=new Date(d.getFullYear(),d.getMonth()+S.po,1),y=new Date(d.getFullYear(),d.getMonth()+S.po+1,0);
  return{a:iso(x),b:iso(y),t:MN[x.getMonth()],p:String(x.getFullYear())}}
 /* za menom počet smien v období, pod ním aké to boli a koľko dní a hodín */
-const FORM={D:['denná','denné','denných'],V:['večerná','večerné','večerných'],N:['nočná','nočné','nočných'],R:['ranná','ranné','ranných'],X:['iná','iné','iných']};
+const FORM={D:['denná','denné','denných'],V:['večerná','večerné','večerných'],N:['nočná','nočné','nočných'],X:['iná','iné','iných']};
 const pl=(n,f)=>n+' '+f[n===1?0:n>1&&n<5?1:2];
 function worked(p,{a,b}){
  const l=S.d.shifts.filter(s=>s.who.includes(p.id)&&s.date>=a&&s.date<=b),n=nowM(),old=sum(l.filter(s=>iv(s)[1]<=n)),more=sum(l.filter(s=>iv(s)[1]>n));
- const f=x=>dni(x.n)+', '+hh(x.h),k={};for(const s of l){const t=nm(s)==='Ranná'?'R':s.t;k[t]=(k[t]||0)+1}
+ const f=x=>dni(x.n)+', '+hh(x.h),k={};for(const s of l)k[s.t]=(k[s.t]||0)+1;
  return`<b>${E(p.n)}<i class="cnt${l.length?'':' z'}" aria-label="${pl(l.length,['smena','smeny','smien'])}">${l.length}</i></b>`
  +(l.length?`<span class="kinds">${Object.keys(FORM).filter(t=>k[t]).map(t=>pl(k[t],FORM[t])).join(', ')}</span>${old.n?`<span class="mute">Odpracované ${f(old)}</span>`:''}${more.n?`<span class="mute">Naplánované ${f(more)}</span>`:''}`:'<span class="mute">Bez smeny</span>')}
 function staff(){

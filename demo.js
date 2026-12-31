@@ -7,10 +7,9 @@ const ROLES={0:'sef',1:'zas',2:'vid'};
 export function demo(names=NAMES){
  const people=names.map((n,i)=>({id:'p'+i,n,r:ROLES[i]||'sof'})).sort(order);
  // P jazdí dennú a večernú, p3 a p4 sú nočná partia
- const P=[1,2,5,6,7],W=[{D:[0,1],V:[2]},{D:[0,3]},{D:[1,3],V:[2],X:[4]},{D:[4,1],V:[2]},{D:[4,3],V:[2,1]},{D:[3,4,0],V:[2,1]},{D:[3,4]}],NOC=[[4],[3],[4],[3],[3,4],[3,4],[4]];
+ const P=[1,2,5,6,7],W=[{D:[0,1],V:[2]},{D:[0,3]},{D:[1,3],V:[2]},{D:[4,1],V:[2]},{D:[4,3],V:[2,1]},{D:[3,4,0],V:[2,1]},{D:[3,4]}],NOC=[[4],[3],[4],[3],[3,4],[3,4],[4]];
  const m=monday(today()),shifts=[];
  for(const[off,rot,days]of[[-7,4,7],[0,0,7],[7,3,3]])for(let i=0;i<days;i++)for(const t in W[i]){
-  if(t==='X'&&off)continue;
   const date=add(m,off+i);
   shifts.push({id:date+'_'+t,date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:W[i][t].map(x=>'p'+P[(x+rot)%5])});
  }
