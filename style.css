@@ -1,9 +1,12 @@
-:root{color-scheme:light;--bg:#eceeea;--panel:#fff;--card:#f5f6f3;--line:#d8dbd4;--ink:#15171a;--mute:#5a5f5b;
---g:#067a2e;--gt:#fff;--gi:#066b28;--glow:rgba(6,122,46,.2);--bad:#c3263a;--D:#62b8ff;--V:#ff9d57;--N:#a591ff;--X:#efd94a;--tint:9%;--hi:rgba(255,255,255,.95);--lo:rgba(20,30,20,.07);--gf:rgba(255,255,255,.55);--ga:62%;--gloss:rgba(255,255,255,.2);--b1:rgba(36,195,93,.1);--b2:rgba(98,150,190,.09);--b3:rgba(120,130,150,.08);--shade:0 1px 2px rgba(20,30,20,.05),0 8px 24px -14px rgba(20,30,20,.22);--lk:#eceeea}
+:root{color-scheme:light;--bg:#f1f4f8;--panel:#fff;--card:#f6f8fb;--line:#dde3ea;--ink:#12151b;--mute:#586170;
+--g:#067f33;--gt:#fff;--gi:#066f2c;--glow:rgba(6,140,56,.26);--bad:#c3263a;--D:#62b8ff;--V:#ff9d57;--N:#a591ff;--X:#efd94a;--tint:9%;--hi:rgba(255,255,255,.95);--lo:rgba(25,45,85,.05);--gf:rgba(255,255,255,.7);--ga:66%;--gloss:rgba(255,255,255,.2);--b1:rgba(36,195,93,.13);--b2:rgba(80,150,255,.16);--b3:rgba(140,100,255,.13);--shade:0 1px 2px rgba(25,45,85,.06),0 14px 30px -18px rgba(25,45,85,.3);--lk:#f1f4f8;
+--D1:#2f76e2;--D2:#1a49ac;--V1:#cf5614;--V2:#a8380a;--N1:#7a52e2;--N2:#4627a3;--X1:#a87505;--X2:#7a5002;--bt:#fff;--eb:#fff;--em:13%;--ei:62%;--btn:linear-gradient(#fff,#f3f6fa);--btn-s:0 0 0 1px #e1e7ee,0 3px 8px -4px rgba(25,45,85,.28);--sh:rgba(25,45,85,.28)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-mode=light]){color-scheme:dark;--bg:#0c0d0f;--panel:#16171a;--card:#1e2024;--line:#303339;--ink:#f3f4f2;--mute:#a4a8ac;
---g:#24c35d;--gt:#05170b;--gi:#5fe08f;--glow:rgba(36,195,93,.36);--bad:#ff7d88;--D:#6fbdff;--V:#ff8d6b;--N:#ab99ff;--X:#f2df5c;--tint:8%;--hi:rgba(255,255,255,.3);--lo:rgba(255,255,255,.09);--gf:rgba(255,255,255,.1);--ga:58%;--gloss:rgba(255,255,255,.22);--b1:rgba(36,195,93,.09);--b2:rgba(120,150,190,.07);--b3:rgba(120,130,160,.07);--shade:inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -22px #000;--lk:#0c0d0f}}
+--g:#24c35d;--gt:#05170b;--gi:#5fe08f;--glow:rgba(36,195,93,.36);--bad:#ff7d88;--D:#6fbdff;--V:#ff8d6b;--N:#ab99ff;--X:#f2df5c;--tint:8%;--hi:rgba(255,255,255,.3);--lo:rgba(255,255,255,.09);--gf:rgba(255,255,255,.1);--ga:58%;--gloss:rgba(255,255,255,.22);--b1:rgba(36,195,93,.09);--b2:rgba(120,150,190,.07);--b3:rgba(120,130,160,.07);--shade:inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -22px #000;--lk:#0c0d0f;
+--D1:color-mix(in srgb,var(--D) 31%,var(--card));--D2:color-mix(in srgb,var(--D) 24%,var(--card));--V1:color-mix(in srgb,var(--V) 31%,var(--card));--V2:color-mix(in srgb,var(--V) 24%,var(--card));--N1:color-mix(in srgb,var(--N) 31%,var(--card));--N2:color-mix(in srgb,var(--N) 24%,var(--card));--X1:color-mix(in srgb,var(--X) 31%,var(--card));--X2:color-mix(in srgb,var(--X) 24%,var(--card));--bt:var(--ink);--eb:var(--card);--em:45%;--ei:0%;--btn:linear-gradient(var(--gf),transparent 70%),color-mix(in srgb,var(--ink) 7%,transparent);--btn-s:inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--lo),0 0 0 .5px var(--line);--sh:rgba(0,0,0,.42)}}
 :root[data-theme=dark]:not([data-mode=light]),:root[data-mode=dark]{color-scheme:dark;--bg:#0c0d0f;--panel:#16171a;--card:#1e2024;--line:#303339;--ink:#f3f4f2;--mute:#a4a8ac;
---g:#24c35d;--gt:#05170b;--gi:#5fe08f;--glow:rgba(36,195,93,.36);--bad:#ff7d88;--D:#6fbdff;--V:#ff8d6b;--N:#ab99ff;--X:#f2df5c;--tint:8%;--hi:rgba(255,255,255,.3);--lo:rgba(255,255,255,.09);--gf:rgba(255,255,255,.1);--ga:58%;--gloss:rgba(255,255,255,.22);--b1:rgba(36,195,93,.09);--b2:rgba(120,150,190,.07);--b3:rgba(120,130,160,.07);--shade:inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -22px #000;--lk:#0c0d0f}
+--g:#24c35d;--gt:#05170b;--gi:#5fe08f;--glow:rgba(36,195,93,.36);--bad:#ff7d88;--D:#6fbdff;--V:#ff8d6b;--N:#ab99ff;--X:#f2df5c;--tint:8%;--hi:rgba(255,255,255,.3);--lo:rgba(255,255,255,.09);--gf:rgba(255,255,255,.1);--ga:58%;--gloss:rgba(255,255,255,.22);--b1:rgba(36,195,93,.09);--b2:rgba(120,150,190,.07);--b3:rgba(120,130,160,.07);--shade:inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -22px #000;--lk:#0c0d0f;
+--D1:color-mix(in srgb,var(--D) 31%,var(--card));--D2:color-mix(in srgb,var(--D) 24%,var(--card));--V1:color-mix(in srgb,var(--V) 31%,var(--card));--V2:color-mix(in srgb,var(--V) 24%,var(--card));--N1:color-mix(in srgb,var(--N) 31%,var(--card));--N2:color-mix(in srgb,var(--N) 24%,var(--card));--X1:color-mix(in srgb,var(--X) 31%,var(--card));--X2:color-mix(in srgb,var(--X) 24%,var(--card));--bt:var(--ink);--eb:var(--card);--em:45%;--ei:0%;--btn:linear-gradient(var(--gf),transparent 70%),color-mix(in srgb,var(--ink) 7%,transparent);--btn-s:inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--lo),0 0 0 .5px var(--line);--sh:rgba(0,0,0,.42)}
 *{box-sizing:border-box;min-width:0}
 /* spodná lišta stojí hneď nad čiarou iPhonu */
 body{--nb:max(10px,env(safe-area-inset-bottom) - 16px);margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;position:relative;height:100vh;height:100dvh}
@@ -19,7 +22,7 @@ button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid var(--gi);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 12px}
 .mute{color:var(--mute)}.small{font-size:14px}
-.cD{--c:var(--D)}.cV{--c:var(--V)}.cN{--c:var(--N)}.cX{--c:var(--X)}.cG{--c:var(--g)}.c0{--c:var(--mute)}
+.cD{--c:var(--D);--c1:var(--D1);--c2:var(--D2)}.cV{--c:var(--V);--c1:var(--V1);--c2:var(--V2)}.cN{--c:var(--N);--c1:var(--N1);--c2:var(--N2)}.cX{--c:var(--X);--c1:var(--X1);--c2:var(--X2)}.cG{--c:var(--g)}.c0{--c:var(--mute)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shade)}
 .main{background:var(--g);color:var(--gt);font-weight:500;box-shadow:0 0 20px var(--glow)}
 .line{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
@@ -178,10 +181,10 @@ textarea{width:100%;min-height:104px;resize:vertical;border:1px solid var(--line
    Sklo majú veci, ktoré plávajú nad obsahom: lišta, pás týždňa, tlačidlá, okná. Lístky s menami ostávajú pokojné, aby sa dobre čítali. */
 body{background:radial-gradient(60% 34% at 100% 22%,var(--b2),transparent),radial-gradient(70% 36% at 0 58%,var(--b1),transparent),radial-gradient(70% 34% at 100% 96%,var(--b3),transparent),var(--bg)}
 .glass,nav,#toast,dialog{--e:inset 0 1px 0 var(--hi),inset 1px 0 0 var(--lo),inset -1px 0 0 var(--lo),inset 0 -1px 0 var(--lo),inset 0 10px 18px -14px var(--hi);
-background:linear-gradient(160deg,var(--gf),transparent 46%,var(--lo)),color-mix(in srgb,var(--panel) var(--ga),transparent);border:0;box-shadow:var(--e),0 0 0 .5px var(--line),0 14px 34px -12px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
+background:linear-gradient(160deg,var(--gf),transparent 46%,var(--lo)),color-mix(in srgb,var(--panel) var(--ga),transparent);border:0;box-shadow:var(--e),0 0 0 .5px var(--line),0 14px 34px -12px var(--sh);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
 nav{--ga:73%}nav button{color:var(--ink)}
 nav [aria-current]{background:linear-gradient(var(--gf),transparent),color-mix(in srgb,var(--g) 24%,transparent);box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px color-mix(in srgb,var(--g) 45%,transparent),0 0 18px var(--glow)}
-.line{background:linear-gradient(var(--gf),transparent 70%),color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--lo),0 0 0 .5px var(--line)}
+.line{background:var(--btn);box-shadow:var(--btn-s)}
 .main,.seg [aria-pressed=true]{background:linear-gradient(var(--gloss),transparent 62%),var(--g);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 20px var(--glow)}
 .yn .n[aria-pressed=true]{background:linear-gradient(var(--gloss),transparent 62%),#c3263a}
 .seg{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 1px 3px rgba(0,0,0,.16),0 0 0 .5px var(--line)}
@@ -255,13 +258,12 @@ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255
 nav.hold button{color:var(--ink);transition:none}nav.hold button.on{color:var(--gi)}
 }
 
-/* lístky plnšie farbou smeny; prázdna smena je bledšia, vlastná najsýtejšia */
-.b{--f:24%}
-.b,.b.own,.b.e,.flow .b,.flow .b.own,.flow .b.e{background:linear-gradient(165deg,color-mix(in srgb,var(--c,var(--mute)) calc(var(--f) + 7%),var(--card)),color-mix(in srgb,var(--c,var(--mute)) var(--f),var(--card)));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c,var(--mute)) 34%,transparent)}
-.b small{border-color:color-mix(in srgb,var(--c,var(--mute)) 34%,transparent)}.b small span+span{color:color-mix(in srgb,var(--ink) 74%,transparent)}
-.b.own,.flow .b.own{--f:46%;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent)}
-.b.e,.flow .b.e{--f:8%;border:0;box-shadow:none;color:color-mix(in srgb,var(--ink) 66%,transparent)}
-button.b.e:hover{--f:16%}
+/* lístky plné farbou smeny: svetlý režim sýte s bielym písmom, tmavý tlmené; vlastná má rámik a žiaru, prázdna je bledá */
+.b,.flow .b{background:linear-gradient(150deg,var(--c1,var(--card)),var(--c2,var(--card)));color:var(--bt);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.b small{border-color:color-mix(in srgb,var(--bt) 28%,transparent)}.b small span+span{color:color-mix(in srgb,var(--bt) 88%,transparent)}
+.b.own,.flow .b.own{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 16%,var(--c1)),var(--c2));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 72%,#fff),0 6px 16px -6px var(--c)}
+.b.e,.flow .b.e{border:0;box-shadow:none;background:linear-gradient(150deg,color-mix(in srgb,var(--c1,var(--mute)) var(--em),var(--eb)),color-mix(in srgb,var(--c2,var(--mute)) var(--em),var(--eb)));color:color-mix(in srgb,var(--c2,var(--mute)) var(--ei),color-mix(in srgb,var(--ink) 66%,transparent))}
+.b.e small span+span{color:inherit}.my .b li.mute{color:color-mix(in srgb,var(--bt) 78%,transparent)}
 .day{--dm:22%}.day.now{--dm:34%}
 
 /* Šoféri: počet smien za menom, pod ním rozpis */
