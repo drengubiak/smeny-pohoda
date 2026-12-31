@@ -172,7 +172,6 @@ textarea{width:100%;min-height:104px;resize:vertical;border:1px solid var(--line
 .hid{position:absolute;width:1px!important;height:1px!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
 .errbox:empty{display:none}
 .tip{background:color-mix(in srgb,var(--V) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--V) 50%,transparent);border-radius:14px;padding:12px 14px;font-size:15px}
-.more{white-space:nowrap;color:var(--ink);opacity:.72;border-left:1px solid var(--line);padding-left:8px;margin-left:4px}
 
 
 /* ---------- Liquid Glass ----------
@@ -264,3 +263,10 @@ nav.hold button{color:var(--ink);transition:none}nav.hold button.on{color:var(--
 .b.e,.flow .b.e{--f:8%;border:0;box-shadow:none;color:color-mix(in srgb,var(--ink) 66%,transparent)}
 button.b.e:hover{--f:16%}
 .day{--dm:22%}.day.now{--dm:34%}
+
+/* Šoféri: počet smien za menom, pod ním rozpis */
+.ppl .row1{padding-block:6px}.ppl .row1>span:first-child>b{display:flex;align-items:center;gap:9px;margin:0;font-size:17px;line-height:1.25}
+.cnt{flex:none;min-width:28px;height:24px;padding:0 8px;border-radius:12px;display:inline-grid;place-items:center;font-style:normal;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gi);background:color-mix(in srgb,var(--g) 20%,transparent)}
+.cnt.z{color:var(--mute);background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:400}
+.ppl .row1>span>span{display:block;font-size:15px;line-height:1.35}.ppl .kinds{margin-top:3px}
+.box .bar h2{flex-basis:110px}

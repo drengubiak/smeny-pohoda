@@ -3,7 +3,7 @@ import {demo} from './demo.js';
 import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 15:30';
+const VER='2026-12-31 15:32';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -196,13 +196,17 @@ function period(){
  if(S.per==='w'){const a=add(monday(today()),S.po*7);return{a,b:add(a,6),t:wlab(S.po),p:dl(a)+' – '+dl(add(a,6))}}
  const d=new Date(),x=new Date(d.getFullYear(),d.getMonth()+S.po,1),y=new Date(d.getFullYear(),d.getMonth()+S.po+1,0);
  return{a:iso(x),b:iso(y),t:MN[x.getMonth()],p:String(x.getFullYear())}}
-function worked(id,{a,b}){
- const l=S.d.shifts.filter(s=>s.who.includes(id)&&s.date>=a&&s.date<=b),n=nowM(),old=sum(l.filter(s=>iv(s)[1]<=n)),more=sum(l.filter(s=>iv(s)[1]>n));
- const f=x=>dni(x.n)+', '+hh(x.h);
- return b<today()||old.n?f(old)+(more.n?` <span class="more">ešte ${f(more)}</span>`:''):more.n?`<span class="more">ešte ${f(more)}</span>`:dni(0)}
+/* za menom počet smien v období, pod ním aké to boli a koľko dní a hodín */
+const FORM={D:['denná','denné','denných'],V:['večerná','večerné','večerných'],N:['nočná','nočné','nočných'],R:['ranná','ranné','ranných'],X:['iná','iné','iných']};
+const pl=(n,f)=>n+' '+f[n===1?0:n>1&&n<5?1:2];
+function worked(p,{a,b}){
+ const l=S.d.shifts.filter(s=>s.who.includes(p.id)&&s.date>=a&&s.date<=b),n=nowM(),old=sum(l.filter(s=>iv(s)[1]<=n)),more=sum(l.filter(s=>iv(s)[1]>n));
+ const f=x=>dni(x.n)+', '+hh(x.h),k={};for(const s of l){const t=nm(s)==='Ranná'?'R':s.t;k[t]=(k[t]||0)+1}
+ return`<b>${E(p.n)}<i class="cnt${l.length?'':' z'}" aria-label="${pl(l.length,['smena','smeny','smien'])}">${l.length}</i></b>`
+ +(l.length?`<span class="kinds">${Object.keys(FORM).filter(t=>k[t]).map(t=>pl(k[t],FORM[t])).join(', ')}</span>${old.n?`<span class="mute">Odpracované ${f(old)}</span>`:''}${more.n?`<span class="mute">Naplánované ${f(more)}</span>`:''}`:'<span class="mute">Bez smeny</span>')}
 function staff(){
  const q=period();
- return`<div class="wrap two"><section class="box panel"><h1 style="margin-bottom:6px">Šoféri (${S.d.people.length})</h1><div class="bar"><button class="line sq" type="button" data-a="po" data-v="-1" id="pp" aria-label="Predošlé obdobie"${S.po<=BACK[S.per]?' disabled':''}>${ic('l')}</button><button class="line sq" type="button" data-a="po" data-v="1" id="pn" aria-label="Ďalšie obdobie">${ic('r')}</button><h2>${q.t}<span>${q.p}</span></h2></div>${seg('Obdobie',[['w','Týždeň'],['m','Mesiac']],S.per,'per','e')}<p class="small mute" style="margin-top:10px">Odpracované dni a hodiny. Slovo „ešte“ znamená, čo je naplánované.</p><ul class="list ppl">${S.d.people.map(p=>`<li><button class="row1" data-a="person" data-v="${p.id}"><span><b>${E(p.n)}</b><span class="mute">${worked(p.id,q)}</span></span>${S.d.noc.includes(p.id)?'<span class="tag cN">Nočné</span>':''}${p.r==='sof'?'':`<span class="tag cG">${ROLE[p.r]}</span>`}${ic('r')}</button></li>`).join('')}</ul></section>
+ return`<div class="wrap two"><section class="box panel"><h1 style="margin-bottom:6px">Šoféri (${S.d.people.length})</h1><div class="bar"><button class="line sq" type="button" data-a="po" data-v="-1" id="pp" aria-label="Predošlé obdobie"${S.po<=BACK[S.per]?' disabled':''}>${ic('l')}</button><button class="line sq" type="button" data-a="po" data-v="1" id="pn" aria-label="Ďalšie obdobie">${ic('r')}</button><h2>${q.t}<span>${q.p}</span></h2></div>${seg('Obdobie',[['w','Týždeň'],['m','Mesiac']],S.per,'per','e')}<p class="small mute" style="margin-top:10px">Číslo za menom je počet smien za zvolené obdobie, aj s naplánovanými.</p><ul class="list ppl">${S.d.people.map(p=>`<li><button class="row1" data-a="person" data-v="${p.id}"><span>${worked(p,q)}</span>${S.d.noc.includes(p.id)?'<span class="tag cN">Nočné</span>':''}${p.r==='sof'?'':`<span class="tag cG">${ROLE[p.r]}</span>`}${ic('r')}</button></li>`).join('')}</ul></section>
 <form class="f box panel" data-f="addp"><h2>Pridať šoférov</h2><label class="v">Meno, priezvisko a telefón, každý na nový riadok<textarea id="names" placeholder="Jana Skúšobná 0905 123 456">${E(S.names)}</textarea></label>${err()}${btn('Pridať','Pridávam…')}<p class="small mute">${store.live?'Telefónne číslo bude jeho prvé heslo a po prihlásení si ho zmení. Číslo sa nikde neukladá. Ak ho nenapíšeš, appka vymyslí heslo sama.':'V hotovej appke každému vznikne aj heslo.'}</p></form></div>`}
 
 /* ---------- nastavenia ---------- */
