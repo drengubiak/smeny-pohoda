@@ -6,20 +6,22 @@ const ROLES={0:'sef',1:'zas',2:'vid'};
 
 export function demo(names=NAMES){
  const people=names.map((n,i)=>({id:'p'+i,n,r:ROLES[i]||'sof'})).sort(order);
- const W=[{D:[0,1],V:[2],N:[3]},{D:[0,4],N:[3,5]},{D:[1,4],V:[2],N:[5],X:[6]},{D:[6,1],V:[2],N:[0,3]},{D:[6,4],V:[2,1],N:[5,0]},{D:[4,6,3],V:[2,1],N:[5,0]},{D:[3,6],N:[1]}];
+ // P jazdí dennú a večernú, p3 a p4 sú nočná partia
+ const P=[1,2,5,6,7],W=[{D:[0,1],V:[2]},{D:[0,3]},{D:[1,3],V:[2],X:[4]},{D:[4,1],V:[2]},{D:[4,3],V:[2,1]},{D:[3,4,0],V:[2,1]},{D:[3,4]}],NOC=[[4],[3],[4],[3],[3,4],[3,4],[4]];
  const m=monday(today()),shifts=[];
  for(const[off,rot,days]of[[-7,4,7],[0,0,7],[7,3,3]])for(let i=0;i<days;i++)for(const t in W[i]){
   if(t==='X'&&off)continue;
   const date=add(m,off+i);
-  shifts.push({id:date+'_'+t,date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:W[i][t].map(x=>'p'+(1+(x+rot)%7))});
+  shifts.push({id:date+'_'+t,date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:W[i][t].map(x=>'p'+P[(x+rot)%5])});
  }
+ for(const off of[-7,0,7])for(let i=0;i<(off>0?3:7);i++){const date=add(m,off+i);shifts.push({id:date+'_N',date,t:'N',from:'18:00',to:'06:00',who:NOC[i].map(x=>'p'+x)})}
  for(const s of shifts)if(s.t==='D'&&[add(m,2),add(m,6)].includes(s.date))s.who.unshift('p0');
- const abs=[{...day1('p3','dov',add(m,7)),id:'a0',to:add(m,13)},
+ const abs=[{...day1('p5','dov',add(m,7)),id:'a0',to:add(m,13)},
   {...day1('p4','nem',add(m,10)),id:'a1',all:false,note:'ukážka poznámky'},
   {...day1('p6','nem',add(m,11))},{...day1('p2','nem',add(m,12)),id:'a3',to:add(m,13)}];
- const C={0:[0,1,2,3,4],1:[0,1,2,3,4],2:[1,2,3],4:[0,1,4,5],5:[0,2,3,5,6],6:[0,2,5],7:[0,1,3,4,6]};
+ const C={0:[0,1,2,3,4],1:[0,1,2,3,4],2:[1,2,3],3:[0,1,3,4,5],4:[0,1,2,4,5],6:[0,1,5],7:[0,2,3,4,6]};
  for(const i in C)for(const x of C[i])abs.push(day1('p'+i,'moz',add(m,7+x)));
- const d={people,shifts,abs};let on,k=0;
+ const d={people,shifts,abs,noc:['p3','p4']};let on,k=0;
  const write=async ops=>{for(const{c,id,v}of ops){const i=d[c].findIndex(x=>x.id===id);if(v){const o={...v,id};if(i<0)d[c].push(o);else d[c][i]=o}else if(i>=0)d[c].splice(i,1)}d.people.sort(order);on({d})};
  return{live:false,people,
   start(cb){on=cb;on({d,user:null,ready:true})},
@@ -27,6 +29,7 @@ export function demo(names=NAMES){
   async login(pid){on({user:pid})},
   async logout(){on({user:null})},
   async addPeople(l){await write(l.map(({n})=>({c:'people',id:'n'+k++,v:{n,r:'sof'}})));return l},
+  async setNoc(who){d.noc=who;on({d})},
   async setRole(p,r){await write([{c:'people',id:p.id,v:{...p,r}}])},
   async removePerson(p){await write([{c:'people',id:p.id,v:null},...d.abs.filter(a=>a.who===p.id).map(a=>({c:'abs',id:a.id,v:null})),...d.shifts.filter(s=>s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?{...s,who}:null}})])}
  }}

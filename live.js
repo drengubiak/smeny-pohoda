@@ -9,9 +9,9 @@ const newPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',u=crypto.getRandomVal
 
 export function live(config){
  const app=initializeApp(config),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
- const d={people:[],shifts:[],abs:[]};
+ const d={people:[],shifts:[],abs:[],noc:[]};
  let on,offs=[],me=null,users=[],creating=false;
- const stop=()=>{offs.forEach(f=>f());offs=[];me=null;users=[];d.people=[];d.shifts=[];d.abs=[]};
+ const stop=()=>{offs.forEach(f=>f());offs=[];me=null;users=[];d.people=[];d.shifts=[];d.abs=[];d.noc=[]};
  const fail=e=>on({error:e});
  const rows=q=>q.docs.map(x=>({...x.data(),id:x.id}));
  const ref=(c,id)=>doc(db,c,id);
@@ -24,10 +24,11 @@ export function live(config){
    const v=s.data(),changed=!me||me.r!==v.r||me.pid!==v.pid;me=v;on({first:!!v.first});
    if(!changed)return;
    roleOffs.forEach(f=>f());roleOffs=[];
-   const got=new Set(),part=(k,q,done)=>roleOffs.push(onSnapshot(q,s=>{done(s);got.add(k);if(got.size>=3)on({d,user:me.pid,ready:true})},fail));
+   const got=new Set(),part=(k,q,done)=>roleOffs.push(onSnapshot(q,s=>{done(s);got.add(k);if(got.size>=4)on({d,user:me.pid,ready:true})},fail));
    part('people',collection(db,'people'),s=>d.people=rows(s).sort(order));
    part('shifts',query(collection(db,'shifts'),where('date','>=',add(today(),-35))),s=>d.shifts=rows(s));
    part('abs',me.r==='sof'?query(collection(db,'abs'),where('who','==',me.pid)):query(collection(db,'abs'),where('to','>=',add(today(),-14))),s=>d.abs=rows(s));
+   part('noc',ref('meta','noc'),s=>d.noc=s.exists()?s.data().who:[]);
    if(me.r==='sef'||me.r==='zas')roleOffs.push(onSnapshot(collection(db,'users'),s=>users=rows(s),fail));
   },fail));
   offs.push(()=>{roleOffs.forEach(f=>f());roleOffs=[]});
@@ -70,12 +71,14 @@ export function live(config){
    for(const{n,tel}of l){const c=await account(n,tel,(uid,login)=>batch([{c:'people',id:uid,v:{n,r:'sof'}},{c:'users',id:uid,v:{pid:uid,r:'sof',login,first:true}}]));out.push({n,...c})}
    return out},
   async setRole(p,r){await batch([{c:'people',id:p.id,v:{n:p.n,r}},...users.filter(u=>u.pid===p.id).map(u=>({c:'users',id:u.id,v:{...u,r}}))])},
+  setNoc:who=>batch([{c:'meta',id:'noc',v:{who}}]),
   async resetPw(p,tel){const old=users.filter(u=>u.pid===p.id);
    const c=await account(p.n,tel&&pwNorm(tel),(uid,login)=>batch([...old.map(u=>({c:'users',id:u.id,v:null})),{c:'users',id:uid,v:{pid:p.id,r:p.r,login,first:true}}]));
    return{n:p.n,...c}},
   async removePerson(p){
    const t=today(),ab=d.abs.filter(a=>a.who===p.id).map(a=>({c:'abs',id:a.id,v:null}));
    const sh=d.shifts.filter(s=>s.date>=t&&s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?{...s,who}:null}});
+   if(me.r==='sef'&&d.noc.includes(p.id))ab.push({c:'meta',id:'noc',v:{who:d.noc.filter(x=>x!==p.id)}});
    await batch([...ab,...sh,...users.filter(u=>u.pid===p.id).map(u=>({c:'users',id:u.id,v:null})),{c:'people',id:p.id,v:null}])}
  }}
 

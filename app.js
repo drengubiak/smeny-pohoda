@@ -11,7 +11,7 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const blank=()=>({who:S.user,kind:'dov',from:add(today(),1),to:add(today(),1),all:true,h1:'06:00',h2:'12:00',note:''});
 
 /* ---------- stav ---------- */
-const S={d:{people:[],shifts:[],abs:[]},user:null,first:false,ready:false,setup:false,tab:'r',off:0,mo:1,my:false,form:{},err:'',names:'',dlg:null,busy:false,last:''};
+const S={d:{people:[],shifts:[],abs:[],noc:[]},user:null,first:false,ready:false,setup:false,tab:'r',off:0,mo:1,my:false,form:{},err:'',names:'',dlg:null,busy:false,last:''};
 let undo=null,tt=0,dirty=false;
 const who=id=>S.d.people.find(p=>p.id===id);
 const me=()=>who(S.user);
@@ -19,6 +19,9 @@ const isSef=()=>me()?.r==='sef';
 const boss=()=>['sef','zas'].includes(me()?.r);
 const sees=()=>me()&&me().r!=='sof';
 const manages=p=>p.r!=='sef'&&p.id!==S.user&&(isSef()||boss()&&['vid','sof'].includes(p.r));
+/* nočná partia: šoféri, ktorí si medzi sebou sami píšu nočné */
+const isNoc=()=>!boss()&&S.d.noc.includes(S.user);
+const mayEdit=t=>boss()||t==='N'&&isNoc();
 const mon=()=>add(monday(today()),S.off*7);
 const nowM=()=>{const n=new Date();return dn(today())*1440+n.getHours()*60+n.getMinutes()};
 
@@ -85,7 +88,7 @@ function myday(d){
  +ab.map(a=>`<div class="b e s"><span>${a.kind==='dov'?'Dovolenka':'Nahlásené, že nemôžeš'}${a.all?'':', '+hm(a.h1)+' – '+hm(a.h2)}</span></div>`).join('')}
 
 function block(date,t,s){
- const x=s||{id:'',date,t,from:T[t].from,to:T[t].to,who:[]},l=x.who.filter(who),b=boss(),tg=b?'button':'div';
+ const x=s||{id:'',date,t,from:T[t].from,to:T[t].to,who:[]},l=x.who.filter(who),b=mayEdit(t),tg=b?'button':'div';
  if(!l.length&&!b&&t!=='D'&&t!=='N')return'';
  const at=b?` type="button" data-a="open" data-v="${date}|${t}|${x.id}"`:'';
  return`<${tg} class="b ${l.length?'c'+t:'e'}${l.includes(S.user)?' own':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span><span>${hs(x.from)} – ${hs(x.to)}</span></small>${l.length?`<ul>${l.map(i=>`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}">${E(who(i).n)}</li>`).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
@@ -141,7 +144,7 @@ function cant(){
 /* ---------- šoféri ---------- */
 function staff(){
  const m=mon();
- return`<div class="wrap two"><section class="box panel"><h1 style="margin-bottom:6px">Šoféri (${S.d.people.length})</h1><p class="mute">Hodiny sú za ${dm(m)} – ${dm(add(m,6))}</p><ul class="list ppl">${S.d.people.map(p=>`<li><button class="row1" data-a="person" data-v="${p.id}"><span><b>${E(p.n)}</b><span class="mute">${hh(hours(S.d.shifts,p.id,m))}</span></span>${p.r==='sof'?'':`<span class="tag cG">${ROLE[p.r]}</span>`}${ic('r')}</button></li>`).join('')}</ul></section>
+ return`<div class="wrap two"><section class="box panel"><h1 style="margin-bottom:6px">Šoféri (${S.d.people.length})</h1><p class="mute">Hodiny sú za ${dm(m)} – ${dm(add(m,6))}</p><ul class="list ppl">${S.d.people.map(p=>`<li><button class="row1" data-a="person" data-v="${p.id}"><span><b>${E(p.n)}</b><span class="mute">${hh(hours(S.d.shifts,p.id,m))}</span></span>${S.d.noc.includes(p.id)?'<span class="tag cN">Nočné</span>':''}${p.r==='sof'?'':`<span class="tag cG">${ROLE[p.r]}</span>`}${ic('r')}</button></li>`).join('')}</ul></section>
 <form class="f box panel" data-f="addp"><h2>Pridať šoférov</h2><label class="v">Meno, priezvisko a telefón, každý na nový riadok<textarea id="names" placeholder="Jana Skúšobná 0905 123 456">${E(S.names)}</textarea></label>${err()}${btn('Pridať','Pridávam…')}<p class="small mute">${store.live?'Telefónne číslo bude jeho prvé heslo a po prihlásení si ho zmení. Číslo sa nikde neukladá. Ak ho nenapíšeš, appka vymyslí heslo sama.':'V hotovej appke každému vznikne aj heslo.'}</p></form></div>`}
 
 /* ---------- okná ---------- */
@@ -149,16 +152,16 @@ const head=(c,t,p)=>`<div class="sh c${c}"><h2 id="dlgT">${t}</h2>${p?`<p>${p}</
 const done='<button class="main" type="button" data-a="close" id="done">Hotovo</button>';
 const DLG={
  shift({s:o}){
-  const m=monday(o.date),full=o.who.length>=MAX,A=S.d.abs;
+  const m=monday(o.date),full=o.who.length>=MAX,A=S.d.abs,nc=!boss(),pool=nc?S.d.people.filter(p=>S.d.noc.includes(p.id)):S.d.people,rest=nc?o.who.filter(i=>!S.d.noc.includes(i)&&who(i)):[];
   const row=p=>{const on=o.who.includes(p.id),b=blocked(A,p.id,o),h=b?kind(b)+' '+range(b)+(b.note?', '+b.note:''):hint(S.d.shifts,p.id,o);
    return`<label class="p${b?' x':''}"><input type="checkbox" id="c-${p.id}" data-p="${p.id}"${on?' checked':''}${!on&&full?' disabled':''}><span>${E(p.n)}${h?`<em>${E(h)}</em>`:''}</span><span class="h mute small">${hh(hours(S.d.shifts,p.id,m))}</span></label>`};
-  const no=S.d.people.filter(p=>blocked(A,p.id,o)),ok=S.d.people.filter(p=>!no.includes(p)),yes=ok.filter(p=>can(A,p.id,o)),un=ok.filter(p=>!yes.includes(p));
+  const no=pool.filter(p=>blocked(A,p.id,o)),ok=pool.filter(p=>!no.includes(p)),yes=ok.filter(p=>can(A,p.id,o)),un=ok.filter(p=>!yes.includes(p));
   const part=(t,l,c='')=>l.length?`<h3${c}>${t}</h3>${l.map(row).join('')}`:'';
   return head(o.t,`${nm(o)}, ${DL[D(o.date).getDay()]} ${dl(o.date)}`,`${hm(o.from)} – ${hm(o.to)}${mins(o.to)<=mins(o.from)?' ďalšieho dňa':''}, vybraní ${o.who.length} z ${MAX}`)
-  +`<div class="sb">${o.t==='X'?`<div class="row" style="margin-bottom:12px"><label>Od<select id="xf" data-x="from">${times(o.from)}</select></label><label>Do<select id="xt" data-x="to">${times(o.to,true)}</select></label></div>`:''}<p class="small mute">Vpravo sú hodiny v tomto týždni.</p>${part('Napísali, že môžu',yes,' class="g"')}${part('Ešte nenapísali',un)}${part('Nahlásili, že nemôžu',no)}</div><div class="sf">${o.who.length?'<button class="line" data-a="clear" id="clr">Vyprázdniť</button>':''}${done}</div>`},
+  +`<div class="sb">${o.t==='X'?`<div class="row" style="margin-bottom:12px"><label>Od<select id="xf" data-x="from">${times(o.from)}</select></label><label>Do<select id="xt" data-x="to">${times(o.to,true)}</select></label></div>`:''}<p class="small mute">Vpravo sú hodiny v tomto týždni.</p>${nc?part('Nočné si píšete medzi sebou',ok,' class="g"')+(rest.length?`<p class="small mute" style="margin-top:12px">Na smene je aj ${rest.map(i=>E(who(i).n)).join(', ')}. To môže zmeniť len šéf alebo zástupca.</p>`:''):part('Napísali, že môžu',yes,' class="g"')+part('Ešte nenapísali',un)}${part('Nahlásili, že nemôžu',no)}</div><div class="sf">${o.who.length&&!rest.length?'<button class="line" data-a="clear" id="clr">Vyprázdniť</button>':''}${done}</div>`},
  days({id}){const p=who(id);return p?head('G',E(p.n),'Kedy môže a nemôže robiť')+`<div class="sb">${days(id,'q')}<p class="small mute" style="margin-top:12px">Ukladá sa to hneď. Dovolenku alebo časť dňa zapíšeš vo formulári pod prehľadom.</p></div><div class="sf">${done}</div>`:''},
  person({id}){const p=who(id);if(!p)return'';const mg=manages(p);
-  return head('G',E(p.n),ROLE[p.r])+`<div class="sb">${isSef()&&p.r!=='sef'?`<h3>Práva</h3>${seg('Práva',[['zas','Zástupca'],['vid','Prehľad'],['sof','Šofér']],p.r,'role','r-')}<p class="small mute" style="margin-top:10px">Zástupca vidí a mení všetko okrem práv. Prehľad je šofér, ktorý navyše vidí, kto kedy môže. Šofér vidí rozpis a hlási svoje dni.</p>`:''}
+  return head('G',E(p.n),ROLE[p.r])+`<div class="sb">${isSef()&&p.r!=='sef'?`<h3>Práva</h3>${seg('Práva',[['zas','Zástupca'],['vid','Prehľad'],['sof','Šofér']],p.r,'role','r-')}<p class="small mute" style="margin-top:10px">Zástupca vidí a mení všetko okrem práv. Prehľad je šofér, ktorý navyše vidí, kto kedy môže. Šofér vidí rozpis a hlási svoje dni.</p>${boss()&&['vid','sof'].includes(p.r)?`<label class="p" style="margin-top:12px"><input type="checkbox" id="noc" data-noc="${id}"${S.d.noc.includes(id)?' checked':''}><span>Píše si nočné<em>Nočné smeny si môže meniť sám s ostatnými, čo to majú zapnuté. Iné smeny nie.</em></span></label>`:''}`:''}
 <div class="acts"><button class="line" data-a="days" data-v="${id}">Vyplniť, kedy môže</button>${mg?`<button class="line warn" data-a="askdel" data-v="${id}">Odobrať zo zoznamu</button>`:''}</div>${mg&&store.live?`<form class="f" data-f="newpw"><h3 style="margin-bottom:0">Zabudol heslo?</h3><label class="v">Telefónne číslo ako nové prvé heslo<input type="tel" id="tel" placeholder="Prázdne = appka vymyslí heslo"></label><button class="line"${S.busy?' disabled':''}>${S.busy?'Vytváram…':'Nastaviť nové heslo'}</button></form>`:''}${err()}</div><div class="sf">${done}</div>`},
  ask({t,p,yes,a,v}){return head('V',t,p)+`<div class="sf" style="border:0"><button class="line" data-a="close">Nechať tak</button><button class="main" data-a="${a}" data-v="${v}" id="done">${yes}</button></div>`},
  creds({l}){return head('G',l.length>1?'Prihlasovacie údaje':'Heslo pre: '+E(l[0].n),'Heslá sa ukážu len teraz. Skopíruj ich a pošli každému len to jeho. Po prihlásení si ho zmení.')+`<ul class="sb creds">${l.map(x=>`<li><b>${E(x.n)}</b><code>${E(x.login)}</code><code>${E(x.pw)}</code></li>`).join('')}</ul><div class="sf"><button class="line" data-a="copypw">Kopírovať všetko</button>${done}</div>`},
@@ -168,18 +171,22 @@ function dialog(){
  const el=$('dlg'),h=S.dlg&&DLG[S.dlg.k](S.dlg);
  if(!h){if(el.open)el.close();return}
  const a=document.activeElement?.id,top=el.dataset.k===S.dlg.k?el.scrollTop:0;
- el.innerHTML=h;el.dataset.k=S.dlg.k;if(!el.open)el.showModal();el.scrollTop=top;
+ el.dataset.k===S.dlg.k&&el.open?put(el,h):el.innerHTML=h;el.dataset.k=S.dlg.k;if(!el.open)el.showModal();el.scrollTop=top;
  (a&&el.querySelector('#'+CSS.escape(a))||$('done'))?.focus({preventScroll:true})}
 const openD=x=>{S.err='';S.dlg=x;dialog()};
 
 /* ---------- kreslenie ---------- */
+/* Prekreslí prvok a nechá, čo si človek medzitým napísal do prihlásenia alebo hesla. */
+function put(el,html){
+ const v=['lname','lpw','lcode','pw0','pw1','tel'].map(i=>[i,el.contains($(i))?$(i).value:'']);
+ el.innerHTML=html;for(const[i,x]of v)if(x&&$(i))$(i).value=x}
 function draw(){
  dirty=false;
  const a=document.activeElement?.id,app=$('app');
  if(!S.ready){app.innerHTML=`<div class="wait">${logo}</div>`;return}
  const u=me();
- if(!u){app.innerHTML=login();if(a)$(a)?.focus({preventScroll:true});return}
- if(S.first){app.innerHTML=firstPw();if(a)$(a)?.focus({preventScroll:true});return}
+ if(!u){put(app,login());if(a)$(a)?.focus({preventScroll:true});return}
+ if(S.first){put(app,firstPw());if(a)$(a)?.focus({preventScroll:true});return}
  const tabs=boss()?[['r','Rozpis','cal'],['n','Kto môže','ok'],['l','Šoféri','ppl']]:[['r','Rozpis','cal'],['n','Kedy môžem','clk'],...(sees()?[['k','Kto môže','ok']]:[])];
  if(!tabs.some(t=>t[0]===S.tab))S.tab='r';
  app.innerHTML=`<div class="app"><aside><header>${logo}<button class="line ava" id="ava" data-a="prof" aria-label="${E(u.n)}, nastavenia a odhlásenie"><span>${E(u.n)}</span><i>${E(u.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</i></button></header>
@@ -206,7 +213,7 @@ const A={
  wk(v){S.off=+v?S.off+ +v:0;draw()},
  my(v){S.my=!!v;draw()},
  open(v){const[date,t,id]=v.split('|'),s=S.d.shifts.find(s=>s.id===id);
-  openD({k:'shift',s:s?{...s,who:s.who.filter(who)}:{id:date+'_'+t+(t==='X'?'_'+rid():''),date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:[]}})},
+  openD({k:'shift',s:s?{...s,who:boss()?s.who.filter(who):[...s.who]}:{id:date+'_'+t+(t==='X'?'_'+rid():''),date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:[]}})},
  clear(){S.dlg.s.who=[];saveShift()},
  close(){$('dlg').close()},
  copy(){
@@ -259,10 +266,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.()});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(k){S.form[k]=t.type==='checkbox'?t.checked:t.value;if(k==='from'&&S.form.to<t.value){S.form.to=t.value;$('to').value=t.value}if(k==='from')$('to').min=t.value;if(k==='all')draw()}
+ if(t.dataset.noc){const id=t.dataset.noc;run(()=>store.setNoc(t.checked?[...S.d.noc,id]:S.d.noc.filter(x=>x!==id)))}
  if(t.id==='names')S.names=t.value;
  if(t.dataset.x){S.dlg.s[t.dataset.x]=t.value;if(S.dlg.s.who.length)saveShift();else dialog()}
  if(t.dataset.p){const s=S.dlg.s,p=t.dataset.p;s.who=s.who.includes(p)?s.who.filter(x=>x!==p):[...s.who,p];saveShift()}});
-$('dlg').addEventListener('close',()=>{S.dlg=null;S.err='';draw()});
+$('dlg').addEventListener('close',()=>{S.dlg=null;if(me()){S.err='';draw()}});
 setInterval(()=>{const c=$('cd'),s=c&&next();if(s)c.textContent=left(s)},30000);
 
 /* ---------- štart ---------- */

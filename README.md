@@ -15,6 +15,8 @@ Rozpis smien pre tím Taxi Pohoda. Webová appka, ktorú si každý uloží na p
 
 Práva stráži `firestore.rules` priamo v databáze, nielen vzhľad appky.
 
+Šéf môže šoférovi zapnúť aj **Píše si nočné**. Takí šoféri si medzi sebou sami menia nočné smeny, iné nie.
+
 ## Prvé spustenie
 
 1. Na [console.firebase.google.com](https://console.firebase.google.com) vytvor projekt (plán Spark, zadarmo, bez karty).
