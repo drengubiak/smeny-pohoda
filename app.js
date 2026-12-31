@@ -45,6 +45,7 @@ const err=()=>S.err?`<p class="err" role="alert">${E(S.err)}</p>`:'';
 const btn=(t,b)=>`<button class="main"${S.busy?' disabled':''}>${S.busy?b:t}</button>`;
 
 /* ---------- prihlásenie ---------- */
+const pass=(id,at)=>`<span class="pw"><input id="${id}" type="password" ${at} required><button type="button" data-a="eye" data-v="${id}">Ukázať</button></span>`;
 function login(){
  const top=`<div class="cover">${logo}</div>`;
  if(!store.live)return top+`<form class="login panel" data-f="login"><h1>Rozpis smien</h1>
@@ -53,15 +54,15 @@ function login(){
 ${btn('Prihlásiť sa')}${modes('lm')}<p class="small mute">Ukážka, heslo je už vyplnené. Vyskúšaj si ju za šéfa, za zástupcu aj za niektorého šoféra.</p></form>`;
  if(S.setup)return top+`<form class="login panel" data-f="setup"><h1>Prvé nastavenie</h1><p>Vytvor účet šéfa. Ostatných potom pridá on v časti Šoféri.</p>
 <label>Meno a priezvisko šéfa<input id="lname" type="text" autocomplete="username" maxlength="40" required></label>
-<label>Heslo (aspoň 8 znakov)<input id="lpw" type="password" autocomplete="new-password" minlength="8" required></label>
+<label>Heslo (aspoň 8 znakov)${pass('lpw','autocomplete="new-password" minlength="8"')}</label><p class="small mute">Ulož si ho alebo zapíš. Zabudnuté heslo ti vie zmeniť len ďalší šéf.</p>
 <label>Kód na prvé nastavenie<input id="lcode" type="text" autocapitalize="none" autocomplete="off" value="${E(location.hash.slice(1))}" required></label>${err()}
 ${btn('Vytvoriť účet','Vytváram…')}</form>`;
  return top+`<form class="login panel" data-f="login"><h1>Rozpis smien</h1>
 <label>Meno a priezvisko<input id="lname" type="text" autocomplete="username" autocapitalize="words" value="${E(S.last)}" required></label>
-<label>Heslo<input id="lpw" type="password" autocomplete="current-password" required></label>${err()}
+<label>Heslo${pass('lpw','autocomplete="current-password"')}</label>${err()}
 ${btn('Prihlásiť sa','Prihlasujem…')}${modes('lm')}<p class="small mute">Meno aj heslo ti dá šéf. Prihlásiť sa stačí raz, telefón si ťa zapamätá.</p></form>`}
 
-const pwForm=cls=>`<form class="f" data-f="pw"><label class="v">Terajšie heslo${S.first?' (tvoje telefónne číslo alebo to, čo ti prišlo)':''}<input type="password" id="pw0" autocomplete="current-password" required></label><label class="v">Nové heslo (aspoň 8 znakov)<input type="password" id="pw1" autocomplete="new-password" minlength="8" required></label>${err()}<button class="${cls}"${S.busy?' disabled':''}>${S.busy?'Mením…':'Zmeniť heslo'}</button></form>`;
+const pwForm=cls=>`<form class="f" data-f="pw"><label class="v">Terajšie heslo${S.first?' (tvoje telefónne číslo alebo to, čo ti prišlo)':''}${pass('pw0','autocomplete="current-password"')}</label><label class="v">Nové heslo (aspoň 8 znakov)${pass('pw1','autocomplete="new-password" minlength="8"')}</label>${err()}<button class="${cls}"${S.busy?' disabled':''}>${S.busy?'Mením…':'Zmeniť heslo'}</button></form>`;
 const firstPw=()=>`<div class="cover">${logo}</div><div class="login panel"><h1>Zvoľ si vlastné heslo</h1><p>Prvé heslo môžu poznať aj iní, preto si ho teraz zmeň. Potom sa ti otvorí rozpis.</p>${pwForm('main')}<button class="line" data-a="out">Odhlásiť</button></div>`;
 
 /* ---------- rozpis ---------- */
@@ -207,6 +208,7 @@ async function run(fn){S.busy=true;S.err='';draw();if(S.dlg)dialog();try{await f
 const A={
  tab(v){S.tab=v;S.err='';$('toast').textContent='';draw();scrollTo(0,0)},
  prof(){openD({k:'prof'})},
+ eye(v,b){const i=$(v),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Skryť':'Ukázať'},
  mode(v){setMode(v);draw();if(S.dlg)dialog()},
  out(){S.dlg=null;dialog();$('toast').textContent='';store.logout()},
  go(v){$('d'+v)?.scrollIntoView({block:'start'})},
@@ -262,7 +264,7 @@ const F={
   if(dup.length){S.err='Toto meno je tam dvakrát alebo už je v zozname: '+dup.join(', ')+'.';return draw()}
   if(l.length)run(async()=>{const c=await store.addPeople(l);S.names='';if(store.live)S.dlg={k:'creds',l:c};else toast('Pridané: '+l.map(x=>x.n).join(', ')+'.')})}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v);else if(e.target===$('dlg'))$('dlg').close()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b);else if(e.target===$('dlg'))$('dlg').close()});
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.()});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(k){S.form[k]=t.type==='checkbox'?t.checked:t.value;if(k==='from'&&S.form.to<t.value){S.form.to=t.value;$('to').value=t.value}if(k==='from')$('to').min=t.value;if(k==='all')draw()}

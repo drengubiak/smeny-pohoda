@@ -31,7 +31,7 @@ service cloud.firestore {
     match /meta/start {
       allow get: if true;
       allow create: if signed() && request.resource.data.keys().hasOnly(['at', 'code'])
-        && hashing.sha256(request.resource.data.code).toHexString().lower() == 'd0edd5efb36d95507ce0cb427b51ea802abd5c255811a05cdf785c6e29f197f5'
+        && hashing.sha256(request.resource.data.code).toHexString().lower() == '3f7e28ac37943ffdfe97e9930e969666fe8e977f3f851c2343d675c84bf4027f'
         && getAfter(mePath()).data.r == 'sef';
     }
 
