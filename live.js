@@ -19,9 +19,11 @@ export function live(config){
 
  let roleOffs=[];
  function listen(uid){
-  offs.push(onSnapshot(ref('users',uid),s=>{
+  offs.push(onSnapshot(ref('users',uid),{includeMetadataChanges:true},s=>{
+   // Pri prvom nastavení je zápis najprv len v telefóne; kým ho server nepotvrdí, čítanie by zamietol.
+   if(!me&&s.metadata.hasPendingWrites)return;
    if(!s.exists()){if(!s.metadata.fromCache&&!creating){on({user:null,gone:true});signOut(auth)}return}
-   const v=s.data(),changed=!me||me.r!==v.r||me.pid!==v.pid;me=v;on({first:!!v.first});
+   const v=s.data(),changed=!me||me.r!==v.r||me.pid!==v.pid,first=!me||!!me.first!==!!v.first;me=v;if(first)on({first:!!v.first});
    if(!changed)return;
    roleOffs.forEach(f=>f());roleOffs=[];
    const got=new Set(),part=(k,q,done)=>roleOffs.push(onSnapshot(q,s=>{done(s);got.add(k);if(got.size>=4)on({d,user:me.pid,ready:true})},fail));
