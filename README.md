@@ -8,7 +8,7 @@ Rozpis smien pre tím Taxi Pohoda. Webová appka, ktorú si každý uloží na p
 
 | Práva | Čo môže |
 |---|---|
-| Šéf | Všetko, ako jediný rozdáva práva |
+| Šéf | Všetko a rozdáva práva; šéfov môže byť viac, sám sebe práva nezmení |
 | Zástupca | Vidí a mení všetko okrem práv, šéfa neodoberie |
 | Prehľad | Ako šofér, navyše vidí, kto kedy môže a kto má voľno |
 | Šofér | Vidí rozpis, hlási svoje dni a dovolenku |

@@ -11,7 +11,9 @@ service cloud.firestore {
     function edits() { return inTeam() && me().r in ['sef', 'zas']; }
     function sees() { return inTeam() && me().r in ['sef', 'zas', 'vid']; }
     function driver(r) { return r in ['vid', 'sof']; }
-    function given(r) { return r in ['zas', 'vid', 'sof']; }
+    function given(r) { return r in ['sef', 'zas', 'vid', 'sof']; }
+    // šéf mení práva každému okrem seba, takže aspoň jeden šéf vždy ostane
+    function sefOver(pid) { return isSef() && me().pid != pid; }
     function day(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function hour(s) { return s is string && s.matches('^[0-2][0-9]:[0-5][0-9]$'); }
     // nočná partia: títo šoféri si medzi sebou sami píšu nočné smeny
@@ -52,12 +54,12 @@ service cloud.firestore {
         (firstRun() && request.auth.uid == uid && request.resource.data.r == 'sef')
         || (isSef() && given(request.resource.data.r))
         || (isZas() && driver(request.resource.data.r)));
-      allow update: if okUser() && isSef() && resource.data.r != 'sef'
+      allow update: if okUser() && sefOver(resource.data.pid)
         && given(request.resource.data.r) && request.resource.data.pid == resource.data.pid;
       // každý si po zmene prvého hesla smie zhasnúť len príznak first
       allow update: if signed() && request.auth.uid == uid && request.resource.data.first == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['first']);
-      allow delete: if (isSef() && resource.data.r != 'sef') || (isZas() && driver(resource.data.r));
+      allow delete: if sefOver(resource.data.pid) || (isZas() && driver(resource.data.r));
     }
 
     match /people/{pid} {
@@ -71,9 +73,9 @@ service cloud.firestore {
         || (isSef() && given(request.resource.data.r))
         || (isZas() && request.resource.data.r == 'sof'));
       allow update: if okPerson() && (
-        (isSef() && (request.resource.data.r == resource.data.r || (resource.data.r != 'sef' && given(request.resource.data.r))))
+        (isSef() && request.resource.data.r == resource.data.r) || (sefOver(pid) && given(request.resource.data.r))
         || (isZas() && driver(resource.data.r) && request.resource.data.r == resource.data.r));
-      allow delete: if (isSef() && resource.data.r != 'sef') || (isZas() && driver(resource.data.r));
+      allow delete: if sefOver(pid) || (isZas() && driver(resource.data.r));
     }
 
     match /shifts/{id} {
