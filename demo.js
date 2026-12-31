@@ -21,7 +21,8 @@ export function demo(names=NAMES){
   {...day1('p6','nem',add(m,11))},{...day1('p2','nem',add(m,12)),id:'a3',to:add(m,13)}];
  const C={0:[0,1,2,3,4],1:[0,1,2,3,4],2:[1,2,3],3:[0,1,3,4,5],4:[0,1,2,4,5],6:[0,1,5],7:[0,2,3,4,6]};
  for(const i in C)for(const x of C[i])abs.push(day1('p'+i,'moz',add(m,7+x)));
- const d={people,shifts,abs,noc:['p3','p4']};let on,k=0;
+ const now=Date.now(),notes=[{id:'o1',text:'V pondelok ráno nech každý skontroluje tlak v pneumatikách.',by:'p0',at:now-3e6,all:true},{id:'o2',text:'Zavolať do servisu kvôli druhému autu.',by:'p1',at:now-9e7,all:false}];
+ const d={people,shifts,abs,noc:['p3','p4'],notes};let on,k=0;
  const write=async ops=>{for(const{c,id,v}of ops){const i=d[c].findIndex(x=>x.id===id);if(v){const o={...v,id};if(i<0)d[c].push(o);else d[c][i]=o}else if(i>=0)d[c].splice(i,1)}d.people.sort(order);on({d})};
  return{live:false,people,
   start(cb){on=cb;on({d,user:null,ready:true})},

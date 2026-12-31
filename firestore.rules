@@ -116,5 +116,18 @@ service cloud.firestore {
         && (edits() || (resource.data.who == me().pid && request.resource.data.who == me().pid));
       allow delete: if inTeam() && (edits() || resource.data.who == me().pid);
     }
+
+    // poznámky: píše a maže šéf a zástupca; tie s all == true vidí celý tím
+    match /notes/{id} {
+      function okNote() {
+        let n = request.resource.data;
+        return n.keys().hasOnly(['text', 'by', 'at', 'all'])
+          && n.text is string && n.text.size() > 0 && n.text.size() <= 500
+          && n.by is string && n.at is int && n.all is bool;
+      }
+      allow read: if inTeam() && (resource.data.all == true || edits());
+      allow create: if edits() && okNote();
+      allow delete: if edits();
+    }
   }
 }

@@ -331,3 +331,20 @@ dialog.bye{pointer-events:none}dialog.bye::backdrop{opacity:0;transition:opacity
 input[type=checkbox]:checked::after{animation:tick .3s cubic-bezier(.3,1.6,.5,1)}@keyframes tick{from{opacity:0;transform:rotate(20deg) scale(.2)}}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){button.b{transition:transform .2s,filter .2s,box-shadow .2s}button.b:hover{transform:translateY(-2px)}.row1:hover b{color:var(--gi)}}
+
+/* ---------- poznámky ---------- */
+.nf{display:grid;gap:9px}.notes .nf{margin-top:14px}.nf textarea{min-height:78px;resize:none;field-sizing:content;max-height:220px}
+.nl{display:grid;gap:9px;margin-top:14px}.nl li{position:relative;padding:12px 44px 11px 14px;border-radius:15px;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.nl p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}.nl span{display:block;margin-top:5px;font-size:13.5px;color:var(--mute)}
+.nl button{position:absolute;right:2px;top:2px;width:42px;min-height:42px;padding:0;display:grid;place-items:center;color:var(--mute)}.nl svg.i{width:18px;height:18px}
+.nl .nw{background:color-mix(in srgb,var(--g) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 45%,transparent)}.nn{margin-top:14px}
+@media(prefers-reduced-motion:no-preference){.nl .just{animation:fromb .5s cubic-bezier(.2,1.3,.35,1) backwards;animation-delay:var(--el)}}
+.bd{position:absolute;top:4px;left:calc(50% + 7px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600;background:var(--bad);color:var(--bg)}
+.n5 button{font-size:12px}
+.nside{display:none}
+@media(min-width:1000px){
+.app{grid-template-columns:240px minmax(0,1fr)}
+.nside{display:flex;flex-direction:column;order:3;min-height:0;flex:1;overflow:hidden auto;margin:0 -14px;padding:0 14px 6px;scrollbar-width:thin}.nside h2{font-size:18px;font-weight:400;margin-bottom:10px}
+.nside .nf{gap:8px}.nside textarea{min-height:66px;font-size:15px}.nside .seg button{min-height:34px;font-size:14px;padding:0 8px}.nside .main{min-height:38px}
+.nside .nl{gap:7px}.nside .nl li{padding:10px 34px 9px 12px;font-size:15px}.nside .nl button{width:34px;min-height:34px}
+}

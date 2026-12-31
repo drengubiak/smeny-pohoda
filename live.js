@@ -9,9 +9,9 @@ const newPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',u=crypto.getRandomVal
 
 export function live(config){
  const app=initializeApp(config),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
- const d={people:[],shifts:[],abs:[],noc:[]};
+ const d={people:[],shifts:[],abs:[],noc:[],notes:null};
  let on,offs=[],me=null,users=[],creating=false,trying=false;
- const stop=()=>{offs.forEach(f=>f());offs=[];me=null;users=[];d.people=[];d.shifts=[];d.abs=[];d.noc=[]};
+ const stop=()=>{offs.forEach(f=>f());offs=[];me=null;users=[];d.people=[];d.shifts=[];d.abs=[];d.noc=[];d.notes=null};
  const fail=e=>on({error:e});
  const rows=q=>q.docs.map(x=>({...x.data(),id:x.id}));
  const ref=(c,id)=>doc(db,c,id);
@@ -31,7 +31,10 @@ export function live(config){
    part('shifts',query(collection(db,'shifts'),where('date','>=',add(today(),-65))),s=>d.shifts=rows(s));
    part('abs',me.r==='sof'?query(collection(db,'abs'),where('who','==',me.pid)):query(collection(db,'abs'),where('to','>=',add(today(),-14))),s=>d.abs=rows(s));
    part('noc',ref('meta','noc'),s=>d.noc=s.exists()?s.data().who:[]);
-   if(me.r==='sef'||me.r==='zas')roleOffs.push(onSnapshot(collection(db,'users'),s=>users=rows(s),fail));
+   // Poznámky: šéfovia vidia všetky, ostatní len tie pre všetkých. Kým ich pravidlá nepovolia, appka ich jednoducho neukáže.
+   const boss=me.r==='sef'||me.r==='zas',nq=collection(db,'notes');
+   roleOffs.push(onSnapshot(boss?nq:query(nq,where('all','==',true)),s=>{d.notes=rows(s);on({d})},()=>{d.notes=null;on({d})}));
+   if(boss)roleOffs.push(onSnapshot(collection(db,'users'),s=>users=rows(s),fail));
   },fail));
   offs.push(()=>{roleOffs.forEach(f=>f());roleOffs=[]});
  }
