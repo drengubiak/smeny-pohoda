@@ -34,5 +34,5 @@ Kým je v `config.js` hodnota `null`, appka beží ako ukážka s vymyslenými m
 - `app.js` obrazovky a ovládanie
 - `lib.js` dátumy, typy smien a pravidlá
 - `live.js` prihlásenie a databáza, `demo.js` ukážka bez databázy
-- `style.css` vzhľad, tmavý aj svetlý
+- `style.css` vzhľad, tmavý aj svetlý; slovo „smeny“ pri logu je z písma Damion (SIL Open Font License 1.1)
 - `vendor/firebase.js` Firebase SDK 13.5.1 zabalené cez esbuild
