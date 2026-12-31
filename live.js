@@ -28,7 +28,7 @@ export function live(config){
    roleOffs.forEach(f=>f());roleOffs=[];
    const got=new Set(),part=(k,q,done)=>roleOffs.push(onSnapshot(q,s=>{done(s);got.add(k);if(got.size>=4)on({d,user:me.pid,ready:true})},fail));
    part('people',collection(db,'people'),s=>d.people=rows(s).sort(order));
-   part('shifts',query(collection(db,'shifts'),where('date','>=',add(today(),-35))),s=>d.shifts=rows(s));
+   part('shifts',query(collection(db,'shifts'),where('date','>=',add(today(),-65))),s=>d.shifts=rows(s));
    part('abs',me.r==='sof'?query(collection(db,'abs'),where('who','==',me.pid)):query(collection(db,'abs'),where('to','>=',add(today(),-14))),s=>d.abs=rows(s));
    part('noc',ref('meta','noc'),s=>d.noc=s.exists()?s.data().who:[]);
    if(me.r==='sef'||me.r==='zas')roleOffs.push(onSnapshot(collection(db,'users'),s=>users=rows(s),fail));

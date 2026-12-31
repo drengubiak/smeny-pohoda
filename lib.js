@@ -59,6 +59,10 @@ export function hint(shifts,id,s){
   if(a<y&&x<b)return'už má '+ac(o)+' '+hs(o.from)+' – '+hs(o.to);
   for(const[g,w]of[[x-b,T[o.t].po],[a-y,T[o.t].pred]])if(g>=0&&g<600)return g?hh(g/60)+' '+w:'hneď '+w;
  }return''}
+/* súčet za obdobie od–do: dni (nočná patrí ku dňu, keď začala) a hodiny */
+export const sum=l=>({n:new Set(l.map(s=>s.date)).size,h:l.reduce((n,s)=>{const[a,b]=iv(s);return n+(b-a)/60},0)});
+export const dni=n=>n+(n===1?' deň':n>1&&n<5?' dni':' dní');
+export const MN=['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
 export const hours=(shifts,id,m)=>shifts.filter(s=>s.who.includes(id)&&s.date>=m&&s.date<=add(m,6)).reduce((n,s)=>{const[a,b]=iv(s);return n+(b-a)/60},0);
 
 /* telefónne číslo ako heslo: 0905 123 456, 0905/123456 aj +421905123456 je to isté; iné heslá ostanú, ako sú */

@@ -1,6 +1,6 @@
 import {firebaseConfig} from './config.js';
 import {demo} from './demo.js';
-import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person} from './lib.js';
+import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso} from './lib.js';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -11,7 +11,7 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const blank=()=>({who:S.user,kind:'dov',from:add(today(),1),to:add(today(),1),all:true,h1:'06:00',h2:'12:00',note:''});
 
 /* ---------- stav ---------- */
-const S={d:{people:[],shifts:[],abs:[],noc:[]},user:null,first:false,ready:false,setup:false,tab:'r',off:0,mo:1,my:false,form:{},err:'',names:'',dlg:null,busy:false,last:''};
+const S={d:{people:[],shifts:[],abs:[],noc:[]},user:null,first:false,ready:false,setup:false,tab:'r',off:0,mo:1,my:false,per:'w',po:0,form:{},err:'',names:'',dlg:null,busy:false,last:''};
 let undo=null,tt=0,dirty=false;
 const who=id=>S.d.people.find(p=>p.id===id);
 const me=()=>who(S.user);
@@ -148,9 +148,19 @@ function cant(){
  return boss()?matrix()+`<div class="wrap two">${absForm()}${list}</div>`:`<div class="wrap two"><section class="box panel"><h1>Kedy môžeš robiť?</h1>${days(S.user,'o')}<p class="small mute" style="margin-top:12px">Ukladá sa to hneď. Druhým ťuknutím označenie zrušíš.</p></section><div class="stackd">${absForm()}${list}</div></div>`}
 
 /* ---------- šoféri ---------- */
+/* obdobie v Šoféroch: týždeň alebo mesiac; databáza posiela posledných 65 dní, ďalej dozadu sa preto nedá */
+const BACK={w:-8,m:-1};
+function period(){
+ if(S.per==='w'){const a=add(monday(today()),S.po*7);return{a,b:add(a,6),t:wlab(S.po),p:dl(a)+' – '+dl(add(a,6))}}
+ const d=new Date(),x=new Date(d.getFullYear(),d.getMonth()+S.po,1),y=new Date(d.getFullYear(),d.getMonth()+S.po+1,0);
+ return{a:iso(x),b:iso(y),t:MN[x.getMonth()],p:String(x.getFullYear())}}
+function worked(id,{a,b}){
+ const l=S.d.shifts.filter(s=>s.who.includes(id)&&s.date>=a&&s.date<=b),n=nowM(),old=sum(l.filter(s=>iv(s)[1]<=n)),more=sum(l.filter(s=>iv(s)[1]>n));
+ const f=x=>dni(x.n)+', '+hh(x.h);
+ return b<today()||old.n?f(old)+(more.n?` <span class="more">ešte ${f(more)}</span>`:''):more.n?`<span class="more">ešte ${f(more)}</span>`:dni(0)}
 function staff(){
- const m=mon();
- return`<div class="wrap two"><section class="box panel"><h1 style="margin-bottom:6px">Šoféri (${S.d.people.length})</h1><p class="mute">Hodiny sú za ${dm(m)} – ${dm(add(m,6))}</p><ul class="list ppl">${S.d.people.map(p=>`<li><button class="row1" data-a="person" data-v="${p.id}"><span><b>${E(p.n)}</b><span class="mute">${hh(hours(S.d.shifts,p.id,m))}</span></span>${S.d.noc.includes(p.id)?'<span class="tag cN">Nočné</span>':''}${p.r==='sof'?'':`<span class="tag cG">${ROLE[p.r]}</span>`}${ic('r')}</button></li>`).join('')}</ul></section>
+ const q=period();
+ return`<div class="wrap two"><section class="box panel"><h1 style="margin-bottom:6px">Šoféri (${S.d.people.length})</h1><div class="bar"><button class="line sq" type="button" data-a="po" data-v="-1" id="pp" aria-label="Predošlé obdobie"${S.po<=BACK[S.per]?' disabled':''}>${ic('l')}</button><button class="line sq" type="button" data-a="po" data-v="1" id="pn" aria-label="Ďalšie obdobie">${ic('r')}</button><h2>${q.t}<span>${q.p}</span></h2></div>${seg('Obdobie',[['w','Týždeň'],['m','Mesiac']],S.per,'per','e')}<p class="small mute" style="margin-top:10px">Odpracované dni a hodiny. Slovo „ešte“ znamená, čo je naplánované.</p><ul class="list ppl">${S.d.people.map(p=>`<li><button class="row1" data-a="person" data-v="${p.id}"><span><b>${E(p.n)}</b><span class="mute">${worked(p.id,q)}</span></span>${S.d.noc.includes(p.id)?'<span class="tag cN">Nočné</span>':''}${p.r==='sof'?'':`<span class="tag cG">${ROLE[p.r]}</span>`}${ic('r')}</button></li>`).join('')}</ul></section>
 <form class="f box panel" data-f="addp"><h2>Pridať šoférov</h2><label class="v">Meno, priezvisko a telefón, každý na nový riadok<textarea id="names" placeholder="Jana Skúšobná 0905 123 456">${E(S.names)}</textarea></label>${err()}${btn('Pridať','Pridávam…')}<p class="small mute">${store.live?'Telefónne číslo bude jeho prvé heslo a po prihlásení si ho zmení. Číslo sa nikde neukladá. Ak ho nenapíšeš, appka vymyslí heslo sama.':'V hotovej appke každému vznikne aj heslo.'}</p></form></div>`}
 
 /* ---------- okná ---------- */
@@ -226,6 +236,8 @@ const A={
  go(v){$('d'+v)?.scrollIntoView({block:'start'})},
  wk(v){S.off=+v?S.off+ +v:0;draw()},
  my(v){S.my=!!v;draw()},
+ per(v){S.per=v;S.po=0;draw()},
+ po(v){S.po=Math.max(BACK[S.per],S.po+ +v);draw()},
  open(v){const[date,t,id]=v.split('|'),s=S.d.shifts.find(s=>s.id===id);
   openD({k:'shift',s:s?{...s,who:boss()?s.who.filter(who):[...s.who]}:{id:date+'_'+t+(t==='X'?'_'+rid():''),date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:[]}})},
  clear(){S.dlg.s.who=[];saveShift()},
@@ -298,7 +310,7 @@ store.start(x=>{
  const was=S.user;Object.assign(S,x);
  if(S.user!==was){
   if(was&&!store.live)S.last=was;
-  S.dlg=null;$('dlg').open&&$('dlg').close();S.tab='r';S.err='';S.my=false;S.mo=1;S.form=blank();
+  S.dlg=null;$('dlg').open&&$('dlg').close();S.tab='r';S.err='';S.my=false;S.mo=1;S.per='w';S.po=0;S.form=blank();
   S.off=isSef()&&new Date().getDay()===0?1:0; // v nedeľu šéf skladá ďalší týždeň
   dirty=false;draw();toTop()}
  else refresh()});
