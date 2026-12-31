@@ -3,7 +3,7 @@ import {demo} from './demo.js';
 import {add,monday,today,D,dn,dm,dl,DS,DL,DV,hm,hs,hh,mins,cap,times,wlab,T,MAX,nm,ac,iv,ROLE,day1,kind,range,free,absHit,blocked,can,dayOf,hint,hours,person,sum,dni,MN,iso} from './lib.js';
 
 /* musí byť rovnaká ako vo verzia.txt; podľa nej appka zistí, že je vonku nová */
-const VER='2026-12-31 15:44';
+const VER='2026-12-31 15:54';
 
 const {live,say}=firebaseConfig?await import('./live.js'):{say:e=>e?.message||'Niečo sa nepodarilo.'};
 const store=firebaseConfig?live(firebaseConfig):demo(window.SMENY?.people);
@@ -49,7 +49,7 @@ const logo=mark('lr',3150,712,smeny(1975,446,.243)),tall=mark('ls',1950,990,smen
 let mode='';try{mode=localStorage.getItem('smeny-vzhlad')||''}catch{}
 const setMode=v=>{mode=v;if(v)document.documentElement.dataset.mode=v;else delete document.documentElement.dataset.mode;try{localStorage.setItem('smeny-vzhlad',v)}catch{}};
 setMode(mode);
-const seg=(label,items,on,act,pre)=>`<div class="seg" role="group" aria-label="${label}">${items.map(([v,n])=>`<button type="button" id="${pre}${v}" data-a="${act}" data-v="${v}" aria-pressed="${on===v}">${n}</button>`).join('')}</div>`;
+const seg=(label,items,on,act,pre)=>`<div class="seg" role="group" aria-label="${label}"><i class="th" data-g="${pre+act}" data-k="${items.findIndex(x=>x[0]===on)}" style="--n:${items.length};--k:${items.findIndex(x=>x[0]===on)}"></i>${items.map(([v,n])=>`<button type="button" id="${pre}${v}" data-a="${act}" data-v="${v}" aria-pressed="${on===v}">${n}</button>`).join('')}</div>`;
 const modes=pre=>seg('Vzhľad',[['','Auto'],['light','Svetlý'],['dark','Tmavý']],mode,'mode',pre);
 const err=()=>S.err?`<p class="err" role="alert">${E(S.err)}</p>`:'';
 const errbox=()=>`<div class="errbox">${err()}</div>`;
@@ -60,7 +60,8 @@ const btn=(t,b=t,c='main')=>`<button class="${c}" data-idle="${t}" data-busy="${
 function upd(el){
  el.querySelectorAll('.errbox').forEach(x=>x.innerHTML=err());
  el.querySelectorAll('[data-busy]').forEach(b=>{b.disabled=S.busy;b.textContent=S.busy?b.dataset.busy:b.dataset.idle});
- el.querySelectorAll('[data-a=mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode))}
+ el.querySelectorAll('[data-a=mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));
+ el.querySelectorAll('.th').forEach(t=>{const k=[...t.parentNode.querySelectorAll('button')].findIndex(b=>b.getAttribute('aria-pressed')==='true');t.dataset.k=k;t.style.setProperty('--k',k)});feel()}
 
 /* ---------- prihlásenie ---------- */
 const pass=(id,at)=>`<span class="pw"><input id="${id}" type="password" ${at} required><button type="button" data-a="eye" data-v="${id}">Ukázať</button></span>`;
@@ -86,14 +87,33 @@ const firstPw=()=>`<div class="cover">${logo}</div><div class="login panel"><h1>
 /* ---------- animácie ----------
    Obrazovka sa kreslí celá nanovo, preto si pamätáme, kedy sa čo rozbehlo, a po prekreslení to pokračuje, nezačína odznova.
    t0: otvorenie appky, lístky priletia zospodu. fly: mená pridané do smien, priletia do lístka, až keď sa zavrie okno s výberom. */
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let t0=0,seen=null,intro=false;const fly=new Map(),IN=1700,FLY=1000;
 function track(){
  const now=performance.now(),cur=new Map(S.d.shifts.map(s=>[s.id,s.who]));
  if(!t0&&!intro&&S.tab==='r')t0=now;
  if(seen&&t0&&now-t0>IN)for(const[id,w]of cur)for(const p of w)if(!seen.get(id)?.includes(p))fly.set(id+'|'+p,0);
+ /* odobraté meno: lístok len krátko zapruží */
+ if(seen&&t0&&now-t0>IN)for(const[id,w]of seen)if(w.some(p=>!cur.get(id)?.includes(p)))fly.set(id+'|',0);
  seen=cur;let n=0;
- for(const[k,t]of fly){const[id,p]=k.split('|');if(!cur.get(id)?.includes(p)||t&&now-t>FLY)fly.delete(k);else if(!t&&!S.dlg)fly.set(k,now+70*n++)}}
+ for(const[k,t]of fly){const[id,p]=k.split('|');if(p&&!cur.get(id)?.includes(p)||t&&now-t>FLY)fly.delete(k);else if(!t&&!S.dlg)fly.set(k,now+70*n++)}}
 const el=t=>`--el:${Math.round(t-performance.now())}ms`;
+/* mv: kam sa obsah práve posúva (n ďalej, p späť, f zospodu); zmena týždňa hýbe dňami, zmena záložky celou stránkou */
+const MV=620,mv={k:'',at:-1e4,page:false};
+const move=(k,page=false)=>{mv.k=k;mv.at=performance.now();mv.page=page};
+const moving=()=>performance.now()-mv.at<MV&&!(t0&&performance.now()-t0<IN)?` mv${mv.k}${mv.page?' pg':' mv'}" style="${el(mv.at)}`:'';
+/* odozva na ťuknutie: prvok pruží, aj keď sa medzitým nakreslí nanovo */
+const PO=360,tap={at:-1e4,find:null};let segs={};
+function feel(){
+ if(calm.matches)return;
+ const now=performance.now(),e=now-tap.at<PO&&tap.find?.();
+ if(e&&e.pop!==tap.at&&!e.closest('nav')){e.pop=tap.at;const s=e.matches('.b')?.965:e.matches('.mr,.row1,.p')?.98:.9;
+  e.animate([{transform:`scale(${s})`,filter:'brightness(1.2)'},{transform:`scale(${1+(1-s)*.4})`,filter:'brightness(1.07)',offset:.5},{transform:'none',filter:'none'}],{duration:PO,easing:'cubic-bezier(.25,.8,.3,1)'}).currentTime=now-tap.at}
+ for(const t of document.querySelectorAll('.th')){
+  const g=t.dataset.g,k=+t.dataset.k,m=segs[g]||(segs[g]={k,at:-1e4});
+  if(m.k!==k){m.from=m.k;m.k=k;m.at=now}
+  if(now-m.at<460&&m.from>=0&&t.sl!==m.at)t.sl=m.at,t.animate([{transform:`translateX(${m.from*100}%)`},{transform:`translateX(${k*100}%)`}],{duration:460,easing:'cubic-bezier(.3,1.35,.45,1)'}).currentTime=now-m.at}}
+const touch=b=>{const q=b.id?()=>$(b.id):()=>b.isConnected?b:document.querySelector(`[data-a="${b.dataset.a}"][data-v="${CSS.escape(b.dataset.v||'')}"]`);tap.at=performance.now();tap.find=q};
 const lands=(s,p)=>!S.dlg&&fly.get(s.id+'|'+p)||0;
 
 /* ---------- rozpis ---------- */
@@ -125,7 +145,7 @@ function block(date,t,s){
  const x=s||{id:'',date,t,from:T[t].from,to:T[t].to,who:[]},l=x.who.filter(who),b=mayEdit(t),tg=b?'button':'div';
  if(!l.length&&!b&&t!=='D'&&t!=='N')return'';
  const at=b?` type="button" data-a="open" data-v="${date}|${t}|${x.id}"`:'';
- return`<${tg} class="b c${t}${l.length?'':' e'}${l.includes(S.user)?' own':''}${l.some(i=>lands(x,i))?' get':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span>${t==='X'?`<span>${hs(x.from)} – ${hs(x.to)}</span>`:''}</small>${l.length?`<ul>${l.map(i=>{const f=lands(x,i);return`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}${f?' fly':''}"${f?` style="${el(f)}"`:''}>${E(who(i).n)}</li>`}).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
+ return`<${tg} class="b c${t}${l.length?'':' e'}${l.includes(S.user)?' own':''}${l.some(i=>lands(x,i))?' get':fly.get((x.id||date+'_'+t)+'|')&&!S.dlg?' chg':''}${!l.length&&t==='V'?' s':''}"${at}><small><span>${!l.length&&b?'+ ':''}${nm(x)}</span>${t==='X'?`<span>${hs(x.from)} – ${hs(x.to)}</span>`:''}</small>${l.length?`<ul>${l.map(i=>{const f=lands(x,i);return`<li class="${i===S.user?'me':''}${sees()&&blocked(S.d.abs,i,x)?' no':''}${f?' fly':''}"${f?` style="${el(f)}"`:''}>${E(who(i).n)}</li>`}).join('')}</ul>`:b?'':'<span class="small">zatiaľ nikto</span>'}</${tg}>`}
 
 /* pás dní: šéf a zástupca vidia, ktoré smeny sú obsadené (denná, večerná, nočná), ostatní svoje smeny */
 function strip(m,my){
@@ -152,10 +172,22 @@ function weeks(){
   const m=add(monday(today()),n*7),k=sees()&&!S.my?offs(m).length:0;
   const t=(k?`<button class="line" data-a="offs" data-v="${n}" id="vo${n}">Voľno<i class="num">${k}</i></button>`:'');
   return(x?`<h2 class="was">${wlab(n)}<span>${dm(m)} – ${dm(add(m,6))}</span></h2>`:'')+(t?`<div class="tools">${t}</div>`:'')+list(m,S.my)}).join('')}</div>`}
+/* šéf na počítači: hore je kalendár na 4 týždne, neobsadené smeny, voľná a jeho smena */
+function deck(){
+ const n=S.off,b=n<0?n:Math.max(0,n-3),w0=monday(today()),m=mon(),has=(d,t)=>S.d.shifts.some(s=>s.date===d&&s.t===t&&s.who.length);
+ const cal=[0,1,2,3].map(i=>{const k=b+i,a=add(w0,k*7);
+  return`<button type="button" class="mr${k===n?' on':''}" data-a="jump" data-v="${k}" id="mr${k}" aria-label="${wlab(k)}, ${dl(a)} – ${dl(add(a,6))}">${ALL.map(j=>{const d=add(a,j);return`<span class="${d===today()?'t':d<today()?'o':j>4?'w':''}"><b>${D(d).getDate()}</b><i>${['D','V','N'].map(t=>`<u${has(d,t)?' class="f"':''}></u>`).join('')}</i></span>`}).join('')}</button>`}).join('');
+ const left7=ALL.map(j=>add(m,j)).filter(d=>d>=today());
+ const miss=['D','V','N'].map(t=>[t,left7.filter(d=>!has(d,t))]);
+ const by=offs(),s=next();
+ return`<div class="wrap deck"><section class="panel"><h3>Kalendár</h3><div class="mh">${ALL.map(j=>`<span>${DS[(j+1)%7]}</span>`).join('')}</div>${cal}</section>
+<section class="panel"><h3>Ešte neobsadené</h3>${!left7.length?'<p class="mute">Tento týždeň už prešiel.</p>':miss.map(([t,l])=>`<div class="ms c${t}"><b>${T[t].n}</b><span>${l.length?l.map(d=>`<button type="button" data-a="open" data-v="${d}|${t}|" aria-label="Obsadiť ${T[t].ac}, ${DL[D(d).getDay()]}">${DS[D(d).getDay()]}</button>`).join(''):'<em>všetko obsadené</em>'}</span></div>`).join('')}</section>
+<section class="panel"><h3>Kto nemôže</h3>${by.length?`<ul>${by.slice(0,4).map(([p,x])=>`<li><b>${E(p.n)}</b><span>${x.map(a=>range(a)).join(', ')}</span></li>`).join('')}</ul>${by.length>4?`<button type="button" class="lk" data-a="offs" data-v="">Ukázať všetkých ${by.length}</button>`:''}`:'<p class="mute">Na tento týždeň nikto nič nenahlásil.</p>'}</section>
+<section class="panel mys${s?' c'+s.t:''}"><h3>${s?when(s)[0]:'Tvoja smena'}</h3>${s?`<p class="big">${cap(ac(s))}</p><p>${hm(s.from)} – ${hm(s.to)}</p><p class="mute">${when(s)[1]?'ešte':'za'} <span id="cd">${left(s)}</span></p>`:'<p class="mute">Zatiaľ nemáš zapísanú žiadnu.</p>'}</section></div>`}
 function week(){
  const m=mon(),n=S.off,my=S.my;
  let h=`<div class="wrap"><div class="bar"><button class="line sq" data-a="wk" data-v="-1" id="wp" aria-label="Predošlý týždeň">${ic('l')}</button>${n?'<button class="line" data-a="wk" data-v="0" id="w0">Dnes</button>':''}<button class="line sq" data-a="wk" data-v="1" id="wn" aria-label="Ďalší týždeň">${ic('r')}</button><h2>${wlab(n)}<span>${dl(m)} – ${dl(add(m,6))}</span></h2></div>
-${strip(m,my)}<div class="tools">${seg('Čo zobraziť',[['','Všetci'],['1','Moje']],my?'1':'','my','v')}${sees()?`<button class="line" data-a="offs" data-v="" id="vo">Voľno${offs().length?`<i class="num">${offs().length}</i>`:''}</button>`:''}</div>`;
+${strip(m,my)}<div class="tools">${seg('Čo zobraziť',[['','Všetci'],['1','Moje']],my?'1':'','my','v')}${sees()&&!(boss()&&!my)?`<button class="line" data-a="offs" data-v="" id="vo">Voľno${offs().length?`<i class="num">${offs().length}</i>`:''}</button>`:''}</div>`;
  return h+list(m,my)+'</div>'}
 
 /* ---------- kto kedy môže ---------- */
@@ -242,7 +274,13 @@ function dialog(){
  const a=document.activeElement?.id,top=el.dataset.k===S.dlg.k?el.scrollTop:0;
  if(S.dlg.k==='pass'&&el.dataset.k==='pass'&&el.open)return upd(el);
  const tel=$('tel')?.value;el.innerHTML=h;el.dataset.k=S.dlg.k;if(tel&&$('tel'))$('tel').value=tel;if(!el.open)el.showModal();el.scrollTop=top;
- (a&&el.querySelector('#'+CSS.escape(a))||$('done'))?.focus({preventScroll:true})}
+ (a&&el.querySelector('#'+CSS.escape(a))||$('done'))?.focus({preventScroll:true});feel()}
+/* okno sa zasunie a až potom zavrie */
+function shutDlg(){
+ const el=$('dlg');if(!el.open||el.classList.contains('bye'))return;
+ if(calm.matches)return el.close();
+ el.classList.add('bye');
+ el.animate(wide.matches?[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px) scale(.97)'}]:[{transform:'none'},{transform:'translateY(100%)'}],{duration:210,easing:'cubic-bezier(.45,0,.85,.5)',fill:'forwards'}).onfinish=e=>{el.close();el.classList.remove('bye');e.target.cancel()}}
 const openD=x=>{S.err='';S.dlg=x;dialog()};
 
 /* ---------- kreslenie ---------- */
@@ -262,10 +300,10 @@ function draw(){
  const edge=()=>app.scrollTop+(app.querySelector('.pin')?.offsetHeight||0),an=app.querySelector('.pin')&&[...app.querySelectorAll('.flow .day')].find(e=>e.offsetTop+e.offsetHeight>edge()+20),y=an?an.offsetTop-edge():0;
  track();
  const hd=`<header>${logo+tall}</header>`,nv=`<nav aria-label="Menu"><i class="lens" aria-hidden="true"></i>${tabs.map(([k,n,i])=>`<button data-a="tab" data-v="${k}" id="t${k}"${S.tab===k?' aria-current="page"':''}>${ic(i)}${n}</button>`).join('')}</nav>`;
- app.innerHTML=`<div class="app">${flow()?`<div class="pin">${hd}${top()}</div>${nv}`:`<aside>${hd}${nv}</aside>`}
-<main${t0&&performance.now()-t0<IN?` class="in" style="${el(t0)}"`:''}>${S.tab==='r'?flow()?weeks():(boss()&&!S.my?'':`<div class="wrap top">${mine()}</div>`)+week():S.tab==='n'?cant():S.tab==='k'?matrix()+`<div class="wrap two"><section class="box panel"><h2>Kto má nahlásené voľno</h2>${absList(upcoming(),true)}</section></div>`:S.tab==='s'?settings():staff()}${NOTE?`<p class="wrap foot small mute">${E(NOTE)}</p>`:''}</main></div>`;
+ app.innerHTML=`<div class="app${moving()}">${flow()?`<div class="pin">${hd}${top()}</div>${nv}`:`<aside>${hd}${nv}</aside>`}
+<main${t0&&performance.now()-t0<IN?` class="in" style="${el(t0)}"`:''}>${S.tab==='r'?flow()?weeks():(boss()&&!S.my?deck():`<div class="wrap top">${mine()}</div>`)+week():S.tab==='n'?cant():S.tab==='k'?matrix()+`<div class="wrap two"><section class="box panel"><h2>Kto má nahlásené voľno</h2>${absList(upcoming(),true)}</section></div>`:S.tab==='s'?settings():staff()}${NOTE?`<p class="wrap foot small mute">${E(NOTE)}</p>`:''}</main></div>`;
  if(a)$(a)?.focus({preventScroll:true});
- settle();
+ settle();feel();
  if(flow()){const e=an&&$(an.id);if(fresh)place('d'+today());else if(e)app.scrollTo({top:app.scrollTop+e.offsetTop-edge()-y,behavior:'instant'})}}
 /* posunie deň tesne pod pás týždňa; fresh: kým sa človek obrazovky nedotkol, drží sa tam dnešok, aj keď ešte prichádzajú údaje */
 let fresh=true;
@@ -287,7 +325,7 @@ window.visualViewport?.addEventListener('resize',()=>{if(!keys())shut()});
 
 /* ---------- sklenená šošovka v spodnej lište ----------
    Drží sa na zapnutom tlačidle. Keď po lište ideš prstom, pláva za ním na pružine, naťahuje sa a tlačidlá pod ňou zväčšuje; po pustení otvorí to, na ktorom stojí. */
-const calm=matchMedia('(prefers-reduced-motion:reduce)'),L={x:null,from:null,at:-1e4},SET=560;
+const L={x:null,from:null,at:-1e4},SET=560;
 let hold=null,skip=-1e4;
 const at=(x,a,b)=>`translateX(${x}px) scale(${a},${b})`;
 function settle(){
@@ -320,35 +358,36 @@ document.addEventListener('pointerup',e=>drop(e,true));document.addEventListener
 /* ťuknutie už vybavilo pustenie prsta, klik po ňom sa preskočí; klávesnica a VoiceOver idú cez klik */
 document.addEventListener('click',e=>{if(e.detail&&performance.now()-skip<450&&e.target.closest?.('nav')){e.stopPropagation();e.preventDefault()}},true);
 
-function toast(msg,canUndo){clearTimeout(tt);$('toast').innerHTML=`<span>${E(msg)}</span>${canUndo?'<button data-a="undo">Vrátiť</button>':''}`;tt=setTimeout(()=>$('toast').textContent='',7000)}
+function toast(msg,canUndo){clearTimeout(tt);$('toast').innerHTML=`<span>${E(msg)}</span>${canUndo?'<button data-a="undo">Vrátiť</button>':''}`;tt=setTimeout(()=>$('toast').textContent='',7000);
+ if(!calm.matches)$('toast').animate([{opacity:0,transform:'translateY(34px) scale(.94)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,1.3,.4,1)'})}
 
 /* ---------- akcie ---------- */
 const setDay=(id,d,k)=>{const a=dayOf(S.d.abs,id,d),n=k&&day1(id,k,d),ops=[];if(a&&a.id!==n?.id)ops.push({c:'abs',id:a.id,v:null});if(n)ops.push({c:'abs',id:n.id,v:n});return ops};
 const saveShift=()=>{const s=S.dlg.s;save([{c:'shifts',id:s.id,v:s.who.length?{...s}:null}]);dialog()};
 async function run(fn){S.busy=true;S.err='';draw();if(S.dlg)dialog();try{await fn()}catch(e){S.err=say(e)}S.busy=false;draw();if(S.dlg)dialog()}
 const A={
- tab(v){if(v==='r'){if(boss())S.my=false;home()}S.tab=v;S.err='';$('toast').textContent='';toTop();draw()},
- jump(v){S.off=Math.max(-8,+v);if(!S.off)fresh=true;toTop();draw()},
+ tab(v){const o='rnkls';if(v!==S.tab)move(o.indexOf(v)>o.indexOf(S.tab)?'n':'p',true);if(v==='r'){if(boss())S.my=false;home()}S.tab=v;S.err='';$('toast').textContent='';toTop();draw()},
+ jump(v){if(+v!==S.off)move(+v>S.off?'n':'p');S.off=Math.max(-8,+v);if(!S.off)fresh=true;toTop();draw()},
  mysh(){S.dlg=null;dialog();S.tab='r';S.my=true;home();draw()},
  pass(){openD({k:'pass'})},
  refresh(v,b){b.disabled=true;b.textContent='Obnovujem…';renew(true)},
  eye(v,b){const i=$(v),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Skryť':'Ukázať'},
  mode(v){setMode(v);draw();if(S.dlg)dialog()},
  out(){S.dlg=null;dialog();$('toast').textContent='';store.logout()},
- go(v){place('d'+v,'smooth')},
- more(){S.more=!S.more;draw()},
- wk(v){S.off=+v?S.off+ +v:0;draw()},
- my(v){S.my=!!v;if(flow()&&!S.off)fresh=true;draw()},
- per(v){S.per=v;S.po=0;draw()},
- po(v){S.po=Math.max(BACK[S.per],S.po+ +v);draw()},
+ go(v){place('d'+v,'smooth');if(!calm.matches)$('d'+v)?.animate([{},{transform:'scale(1.018)',boxShadow:'0 0 0 2px var(--g),0 0 34px var(--glow)',offset:.45},{}],{duration:720,delay:220,easing:'ease-in-out'})},
+ more(){const h=()=>document.querySelector('.stat')?.offsetHeight||0,a=h();S.more=!S.more;draw();if(!calm.matches)document.querySelector('.stat')?.animate([{height:a+'px'},{height:h()+'px'}],{duration:320,easing:'cubic-bezier(.2,1.1,.35,1)'})},
+ wk(v){move(!+v?S.off>0?'p':'n':+v>0?'n':'p');S.off=+v?S.off+ +v:0;draw()},
+ my(v){move('f');S.my=!!v;if(flow()&&!S.off)fresh=true;draw()},
+ per(v){move('f');S.per=v;S.po=0;draw()},
+ po(v){move(+v>0?'n':'p');S.po=Math.max(BACK[S.per],S.po+ +v);draw()},
  open(v){const[date,t,id]=v.split('|'),s=S.d.shifts.find(s=>s.id===id);
   openD({k:'shift',s:s?{...s,who:boss()?s.who.filter(who):[...s.who]}:{id:date+'_'+t+(t==='X'?'_'+rid():''),date,t,from:T[t].from||'06:00',to:T[t].to||'12:00',who:[]}})},
  clear(){S.dlg.s.who=[];saveShift()},
- close(){$('dlg').close()},
+ close(){shutDlg()},
  offs(v){if(v)S.off=+v;openD({k:'offs'})},
  allabs(){S.dlg=null;dialog();A.tab(boss()?'n':'k')},
  kind(v){S.form.kind=v;draw()},
- mw(v){S.mo=Math.max(0,S.mo+ +v);draw();if(S.dlg)dialog()},
+ mw(v){move(+v>0?'n':'p');S.mo=Math.max(0,S.mo+ +v);draw();if(S.dlg)dialog()},
  days(v){openD({k:'days',id:v})},
  set(v){const[id,d,k]=v.split('|'),on=dayOf(S.d.abs,id,d)?.kind===k;save(setDay(id,d,on?'':k));
   const sh=!on&&k==='nem'?S.d.shifts.filter(s=>s.date===d&&s.who.includes(id)):[];
@@ -384,14 +423,14 @@ const F={
   if(dup.length){S.err='Toto meno je tam dvakrát alebo už je v zozname: '+dup.join(', ')+'.';return draw()}
   if(l.length)run(async()=>{const c=await store.addPeople(l);S.names='';if(store.live)S.dlg={k:'creds',l:c};else toast('Pridané: '+l.map(x=>x.n).join(', ')+'.')})}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b);else if(e.target===$('dlg'))$('dlg').close()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){touch(b);A[b.dataset.a](b.dataset.v,b);feel()}else if(e.target===$('dlg'))shutDlg()});
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.()});
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(k){S.form[k]=t.type==='checkbox'?t.checked:t.value;if(k==='from'&&S.form.to<t.value){S.form.to=t.value;$('to').value=t.value}if(k==='from')$('to').min=t.value;if(k==='all')draw()}
  if(t.dataset.noc){const id=t.dataset.noc;run(()=>store.setNoc(t.checked?[...S.d.noc,id]:S.d.noc.filter(x=>x!==id)))}
  if(t.id==='names')S.names=t.value;
  if(t.dataset.x){S.dlg.s[t.dataset.x]=t.value;if(S.dlg.s.who.length)saveShift();else dialog()}
- if(t.dataset.p){const s=S.dlg.s,p=t.dataset.p;s.who=s.who.includes(p)?s.who.filter(x=>x!==p):[...s.who,p];saveShift()}});
+ if(t.dataset.p){const s=S.dlg.s,p=t.dataset.p;s.who=s.who.includes(p)?s.who.filter(x=>x!==p):[...s.who,p];tap.at=performance.now();tap.find=()=>$('c-'+p)?.closest('.p');saveShift()}});
 $('dlg').addEventListener('close',()=>{S.dlg=null;if(me()){S.err='';draw()}});
 setInterval(()=>{const c=$('cd'),s=c&&next();if(s)c.textContent=left(s)},30000);
 
