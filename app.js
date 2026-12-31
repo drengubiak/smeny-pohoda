@@ -22,9 +22,9 @@ const manages=p=>p.id!==S.user&&(isSef()||boss()&&['vid','sof'].includes(p.r));
 /* nočná partia: šoféri, ktorí si medzi sebou sami píšu nočné */
 const isNoc=()=>!boss()&&S.d.noc.includes(S.user);
 const mayEdit=t=>boss()||t==='N'&&isNoc();
-/* flow: zjednodušený rozpis pre šéfa a zástupcu na telefóne */
+/* flow: rozpis na telefóne; na počítači je celý týždeň vedľa seba */
 const wide=matchMedia('(min-width:1000px)');
-const flow=()=>boss()&&S.tab==='r'&&!S.my&&!wide.matches;
+const flow=()=>S.tab==='r'&&!wide.matches;
 const mon=()=>add(monday(today()),S.off*7);
 const nowM=()=>{const n=new Date();return dn(today())*1440+n.getHours()*60+n.getMinutes()};
 
@@ -89,7 +89,7 @@ function mine(){
  if(!s)return`<section class="next panel c0"><dl class="figs"><div><dt>Najbližšia smena</dt><dd>Zatiaľ nič</dd></div>${wk}</dl><p>Keď ti niekto zapíše smenu, uvidíš ju tu.</p></section>`;
  const[w,on]=when(s),o=mates(s);
  return`<section class="next panel c${s.t}"><dl class="figs"><div><dt>${w}</dt><dd>${cap(ac(s))}</dd></div><div><dt>${on?'Do konca':'Do začiatku'}</dt><dd id="cd">${left(s)}</dd></div>${wk}</dl><p>${hm(s.from)} – ${hm(s.to)}${o?', spolu s tebou: '+o:''}</p></section>`}
-/* to isté pre šéfa v jednom riadku, ktorý sa dá rozbaliť; bez smeny sa neukáže nič */
+/* to isté na telefóne v jednom riadku, ktorý sa dá rozbaliť; bez smeny sa neukáže nič */
 const when=s=>{const g=dn(s.date)-dn(today()),on=iv(s)[0]<=nowM();return[on?'Práve máš':g===0?'Dnes máš':g===1?'Zajtra máš':DV[D(s.date).getDay()]+(g>6?' '+dm(s.date):'')+' máš',on]};
 function stat(){
  const s=next();if(!s)return'';
@@ -117,30 +117,30 @@ function strip(m,my){
   const d=add(m,i),L=S.d.shifts.filter(s=>s.date===d),mi=L.filter(s=>s.who.includes(S.user));
   const all=boss()&&!my,bar=all?['D','V','N'].map(t=>L.some(s=>s.t===t)?`<u class="c${t}"></u>`:'<u></u>').join(''):mi.map(s=>`<u class="c${s.t}"></u>`).join('')||'<u></u>';
   return`<button data-a="go" data-v="${d}"${d===today()?' class="now"':d<today()?' class="past"':''} aria-label="${DL[D(d).getDay()]} ${dl(d)}"><i>${bar}</i>${DS[D(d).getDay()]}<b>${D(d).getDate()}</b>${all||!mi.length?'':`<span>${hs(mi[0].from)}–${hs(mi[0].to)}</span>`}</button>`}).join('')}</div>`}
-/* jeden deň ako list z kalendára; na telefóne má šéf namiesto „+ Iné hodiny“ len malé plus */
+/* jeden deň; na telefóne je namiesto „+ Iné hodiny“ len malé plus */
 function day(d,i,my){
  const L=S.d.shifts.filter(s=>s.date===d),g=t=>L.find(s=>s.t===t),X=L.filter(s=>s.t==='X').sort((a,b)=>a.from<b.from?-1:1);
  const xs=e=>X.filter(s=>(mins(s.from)>=1080)===e).map(s=>block(d,'X',s)).join(''),md=my?myday(d):'',is=d===today(),n=DL[D(d).getDay()];
  return`<article id="d${d}" class="day panel${is?' now':''}${i>4?' we':''}${my&&!md?' nil':''}" aria-label="${n} ${dl(d)}"><div class="dh"><b>${D(d).getDate()}</b><span>${cap(n)}</span>${is?'<em class="tag cG">Dnes</em>':''}${my&&!md?'<span class="mute" style="text-align:right">bez smeny</span>':''}${boss()&&!my?`<button class="line${flow()?' pl':''}" data-a="open" data-v="${d}|X|" aria-label="Pridať iné hodiny, ${n}">${flow()?ic('plus'):'+ Iné hodiny'}</button>`:''}</div>
 ${my?(md?`<div class="col">${md}</div>`:''):`<div class="col">${block(d,'D',g('D'))}${xs(false)}</div><div class="col">${block(d,'V',g('V'))}${xs(true)}${block(d,'N',g('N'))}</div>`}</article>`}
-/* na telefóne je v tomto týždni navrchu dnešok, potom dni po nedeľu a až pod nimi dni, ktoré už boli */
-const ALL=[0,1,2,3,4,5,6],split=n=>{const k=n||wide.matches?0:(D(today()).getDay()+6)%7;return[ALL.slice(k),ALL.slice(0,k)]};
-const list=(m,l,my)=>`<div class="week${my?' my':''}">${l.map(i=>day(add(m,i),i,my)).join('')}</div>`;
-const was=(m,l,my)=>l.length?`<h2 class="was">Skôr tento týždeň</h2>${list(m,l,my)}`:'';
-/* šéf na telefóne: iné týždne cez šípky; v nedeľu je pod dneškom rovno budúci týždeň */
-const sunday=()=>D(today()).getDay()===0;
+const ALL=[0,1,2,3,4,5,6],sunday=()=>D(today()).getDay()===0;
+const list=(m,my)=>`<div class="week${my?' my':''}">${ALL.map(i=>day(add(m,i),i,my)).join('')}</div>`;
+/* telefón: navrchu stojí logo, vlastná smena a týždeň, posúvajú sa len dni od pondelka do nedele; po otvorení je navrchu dnešok */
+function top(){
+ const n=S.off,m=add(monday(today()),n*7);
+ return`${stat()}<div class="wrap"><div class="wh glass"><div class="wt"><h2>${wlab(n)}<span>${dm(m)} – ${dm(add(m,6))}</span></h2>${boss()&&!S.my?'':`<button class="line mo" data-a="my" data-v="${S.my?'':1}" id="mo" aria-pressed="${S.my}">Moje</button>`}<button class="line sq" data-a="jump" data-v="${n-1}" id="jl" aria-label="Predošlý týždeň"${n<=-8?' disabled':''}>${ic('l')}</button><button class="line sq" data-a="jump" data-v="${n+1}" id="jr" aria-label="Ďalší týždeň">${ic('r')}</button></div>${strip(m,S.my)}</div></div>`}
+/* v nedeľu ide hneď za dneškom aj budúci týždeň, aby sa dal skladať */
 function weeks(){
- return`<div class="wrap flow">${(S.off?[S.off]:sunday()?[0,1]:[0]).map(n=>{
-  const m=add(monday(today()),n*7),k=offs(m).length,[l,old]=split(n);
-  const t=(n>=0&&!(n===0&&sunday())?`<button class="line" data-a="askcopy" data-v="${n}" id="cp${n}">Doplniť podľa minulého</button>`:'')+(k?`<button class="line" data-a="offs" data-v="${n}" id="vo${n}">Voľno<i class="num">${k}</i></button>`:''),tools=t?`<div class="tools">${t}</div>`:'';
-  return`<section aria-label="${wlab(n)}"><div class="wh glass"><div class="wt"><h2>${wlab(n)}<span>${dl(m)} – ${dl(add(m,6))}</span></h2><button class="line sq" data-a="jump" data-v="${n-1}" id="jl${n}" aria-label="Predošlý týždeň"${n<=-8?' disabled':''}>${ic('l')}</button><button class="line sq" data-a="jump" data-v="${n+1}" id="jr${n}" aria-label="Ďalší týždeň">${ic('r')}</button></div>${strip(m,false)}</div>
-${n?tools:''}${list(m,l,false)}${n?'':tools+(sunday()?'':was(m,old,false))}</section>`}).join('')}${!S.off&&sunday()?`<section>${was(monday(today()),split(0)[1],false)}</section>`:''}</div>`}
+ const s=!S.off&&sunday()?[0,1]:[S.off];
+ return`<div class="wrap flow">${s.map((n,x)=>{
+  const m=add(monday(today()),n*7),k=sees()&&!S.my?offs(m).length:0;
+  const t=(boss()&&!S.my&&n>=0&&!(s[1]&&!x)?`<button class="line" data-a="askcopy" data-v="${n}" id="cp${n}">Doplniť podľa minulého</button>`:'')+(k?`<button class="line" data-a="offs" data-v="${n}" id="vo${n}">Voľno<i class="num">${k}</i></button>`:'');
+  return(x?`<h2 class="was">${wlab(n)}<span>${dm(m)} – ${dm(add(m,6))}</span></h2>`:'')+(t?`<div class="tools">${t}</div>`:'')+list(m,S.my)}).join('')}</div>`}
 function week(){
  const m=mon(),n=S.off,my=S.my;
  let h=`<div class="wrap"><div class="bar"><button class="line sq" data-a="wk" data-v="-1" id="wp" aria-label="Predošlý týždeň">${ic('l')}</button>${n?'<button class="line" data-a="wk" data-v="0" id="w0">Dnes</button>':''}<button class="line sq" data-a="wk" data-v="1" id="wn" aria-label="Ďalší týždeň">${ic('r')}</button><h2>${wlab(n)}<span>${dl(m)} – ${dl(add(m,6))}</span></h2></div>
 ${strip(m,my)}<div class="tools">${seg('Čo zobraziť',[['','Všetci'],['1','Moje']],my?'1':'','my','v')}${sees()?`<button class="line" data-a="offs" data-v="" id="vo">Voľno${offs().length?`<i class="num">${offs().length}</i>`:''}</button>`:''}${boss()&&!my?'<button class="line" data-a="askcopy" data-v="" id="cp">Doplniť</button>':''}</div>`;
- const[l,old]=split(n);
- return h+list(m,l,my)+was(m,old,my)+'</div>'}
+ return h+list(m,my)+'</div>'}
 
 /* ---------- kto kedy môže ---------- */
 const absList=(l,names)=>l.length?`<ul class="list">${l.map(a=>`<li><div><b>${names?E(who(a.who).n):cap(range(a))}</b><span class="tag ${a.kind==='dov'?'cX':'cV'}">${a.kind==='dov'?'Dovolenka':names?'Nemôže':'Nemôžem'}</span> ${names?range(a):''}${a.note?` <span class="mute">${E(a.note)}</span>`:''}</div>${names&&!boss()?'':`<button class="line" data-a="delabs" data-v="${a.id}">Zrušiť</button>`}</li>`).join('')}</ul>`:`<p class="mute">${names?'Zatiaľ nikto nič nenahlásil.':'Nemáš nič nahlásené.'}</p>`;
@@ -232,23 +232,28 @@ function draw(){
  delete app.dataset.auth;
  const tabs=boss()?[['r','Rozpis','cal'],['n','Kto môže','ok'],['l','Šoféri','ppl']]:[['r','Rozpis','cal'],['n','Kedy môžem','clk'],...(sees()?[['k','Kto môže','ok']]:[])];
  if(!tabs.some(t=>t[0]===S.tab))S.tab='r';
- app.innerHTML=`<div class="app${flow()?' fl':''}"><aside><header>${logo+tall}<button class="line ava" id="ava" data-a="prof" aria-label="${E(u.n)}, nastavenia a odhlásenie"><span>${E(u.n)}</span><i>${E(u.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</i></button></header>
-<nav aria-label="Menu">${tabs.map(([k,n,i])=>`<button data-a="tab" data-v="${k}" id="t${k}"${S.tab===k?' aria-current="page"':''}>${ic(i)}${n}</button>`).join('')}</nav></aside>
-<main>${S.tab==='r'?flow()?stat()+weeks():(boss()&&!S.my?'':`<div class="wrap top">${mine()}</div>`)+week():S.tab==='n'?cant():S.tab==='k'?matrix()+`<div class="wrap two"><section class="box panel"><h2>Kto má nahlásené voľno</h2>${absList(upcoming(),true)}</section></div>`:staff()}${NOTE?`<p class="wrap foot small mute">${E(NOTE)}</p>`:''}</main></div>`;
- if(a)$(a)?.focus({preventScroll:true})}
+ /* čo je práve pod pásom týždňa, tam aj ostane, aj keď sa zmenia dni nad tým */
+ const edge=()=>app.querySelector('.pin')?.getBoundingClientRect().bottom||0,e0=edge(),an=e0&&[...app.querySelectorAll('.flow .day')].find(e=>e.getBoundingClientRect().bottom>e0+20),y=an?an.getBoundingClientRect().top-e0:0;
+ const hd=`<header>${logo+tall}<button class="line ava" id="ava" data-a="prof" aria-label="${E(u.n)}, nastavenia a odhlásenie"><span>${E(u.n)}</span><i>${E(u.n.split(' ').map(x=>x[0]).join('').slice(0,2))}</i></button></header>`,nv=`<nav aria-label="Menu">${tabs.map(([k,n,i])=>`<button data-a="tab" data-v="${k}" id="t${k}"${S.tab===k?' aria-current="page"':''}>${ic(i)}${n}</button>`).join('')}</nav>`;
+ app.innerHTML=`<div class="app">${flow()?`<div class="pin">${hd}${top()}</div>${nv}`:`<aside>${hd}${nv}</aside>`}
+<main>${S.tab==='r'?flow()?weeks():(boss()&&!S.my?'':`<div class="wrap top">${mine()}</div>`)+week():S.tab==='n'?cant():S.tab==='k'?matrix()+`<div class="wrap two"><section class="box panel"><h2>Kto má nahlásené voľno</h2>${absList(upcoming(),true)}</section></div>`:staff()}${NOTE?`<p class="wrap foot small mute">${E(NOTE)}</p>`:''}</main></div>`;
+ if(a)$(a)?.focus({preventScroll:true});
+ if(flow()){const e=an&&$(an.id);if(fresh)place('d'+today());else if(e)app.scrollTo({top:app.scrollTop+e.getBoundingClientRect().top-edge()-y,behavior:'instant'})}}
+/* posunie deň tesne pod pás týždňa; fresh: kým sa človek obrazovky nedotkol, drží sa tam dnešok, aj keď ešte prichádzajú údaje */
+let fresh=true;
+for(const t of['pointerdown','touchstart','wheel','keydown'])document.addEventListener(t,()=>fresh=false,{passive:true,capture:true});
+function place(id,behavior='instant'){const a=$('app'),e=$(id);if(e)a.scrollTo({top:a.scrollTop+e.getBoundingClientRect().top-(a.querySelector('.pin')?.getBoundingClientRect().bottom||0)-4,behavior})}
 const typing=()=>document.activeElement?.matches?.('input:not([type=checkbox]):not([readonly]),textarea,select');
 /* Zmena z databázy neprekreslí stránku pod rukami tomu, kto práve píše. */
 const refresh=()=>{if(typing()){dirty=true;return}draw();if(S.dlg)dialog()};
 /* začiatok rozpisu: dnešok; na počítači má šéf v nedeľu rovno budúci týždeň */
-const home=()=>{S.off=isSef()&&wide.matches&&sunday()?1:0;S.day=today()};
+const home=()=>{S.off=isSef()&&wide.matches&&sunday()?1:0;S.day=today();fresh=true};
 const toTop=()=>$('app').scrollTo({top:0,behavior:'instant'});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!typing())refresh();if(!keys())shut()},50));
 /* Klávesnica: kým sa píše, spodná lišta je skrytá; po zatvorení vráti okno na miesto, iPhone ho vie nechať posunuté. */
 const keys=()=>document.activeElement?.matches?.('input:not([type=checkbox]):not([type=date]):not([readonly]),textarea');
 const shut=()=>{document.body.classList.remove('kb');if(window.scrollY||window.visualViewport?.offsetTop)window.scrollTo(0,0)};
 document.addEventListener('focusin',()=>{if(keys())document.body.classList.add('kb')});
-/* pod prilepeným pásom týždňa sa obsah pri hornom okraji stratí do pozadia */
-$('app').addEventListener('scroll',()=>document.body.classList.toggle('sc',$('app').scrollTop>70),{passive:true});
 window.visualViewport?.addEventListener('resize',()=>{if(!keys())shut()});
 
 function toast(msg,canUndo){clearTimeout(tt);$('toast').innerHTML=`<span>${E(msg)}</span>${canUndo?'<button data-a="undo">Vrátiť</button>':''}`;tt=setTimeout(()=>$('toast').textContent='',7000)}
@@ -258,17 +263,17 @@ const setDay=(id,d,k)=>{const a=dayOf(S.d.abs,id,d),n=k&&day1(id,k,d),ops=[];if(
 const saveShift=()=>{const s=S.dlg.s;save([{c:'shifts',id:s.id,v:s.who.length?{...s}:null}]);dialog()};
 async function run(fn){S.busy=true;S.err='';draw();if(S.dlg)dialog();try{await fn()}catch(e){S.err=say(e)}S.busy=false;draw();if(S.dlg)dialog()}
 const A={
- tab(v){if(v==='r'&&boss()){S.my=false;home()}S.tab=v;S.err='';$('toast').textContent='';draw();toTop()},
- jump(v){S.off=Math.max(-8,+v);draw();toTop()},
- mysh(){S.dlg=null;dialog();S.tab='r';S.my=true;S.off=0;draw();toTop()},
+ tab(v){if(v==='r'){if(boss())S.my=false;home()}S.tab=v;S.err='';$('toast').textContent='';toTop();draw()},
+ jump(v){S.off=Math.max(-8,+v);if(!S.off)fresh=true;toTop();draw()},
+ mysh(){S.dlg=null;dialog();S.tab='r';S.my=true;home();draw()},
  prof(){openD({k:'prof'})},
  eye(v,b){const i=$(v),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Skryť':'Ukázať'},
  mode(v){setMode(v);draw();if(S.dlg)dialog()},
  out(){S.dlg=null;dialog();$('toast').textContent='';store.logout()},
- go(v){$('d'+v)?.scrollIntoView({block:'start'})},
+ go(v){place('d'+v,'smooth')},
  more(){S.more=!S.more;draw()},
  wk(v){S.off=+v?S.off+ +v:0;draw()},
- my(v){S.my=!!v;if(flow())home();draw()},
+ my(v){S.my=!!v;if(flow()&&!S.off)fresh=true;draw()},
  per(v){S.per=v;S.po=0;draw()},
  po(v){S.po=Math.max(BACK[S.per],S.po+ +v);draw()},
  open(v){const[date,t,id]=v.split('|'),s=S.d.shifts.find(s=>s.id===id);
@@ -338,7 +343,7 @@ setInterval(()=>{const c=$('cd'),s=c&&next();if(s)c.textContent=left(s)},30000);
 /* otočenie tabletu a návrat do appky na druhý deň */
 const again=f=>{if(S.ready&&me()&&!S.first&&!S.dlg&&!typing()){f?.();draw()}};
 wide.addEventListener('change',()=>again());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.day!==today())again(()=>{home();toTop()})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.day!==today())again(home)});
 
 /* ---------- štart ---------- */
 draw();
@@ -349,5 +354,5 @@ store.start(x=>{
  if(S.user!==was){
   if(was&&!store.live)S.last=was;
   S.dlg=null;$('dlg').open&&$('dlg').close();S.tab='r';S.err='';S.my=false;S.mo=1;S.per='w';S.po=0;S.form=blank();
-  home();dirty=false;draw();toTop()}
+  home();dirty=false;toTop();draw()}
  else refresh()});
