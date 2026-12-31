@@ -171,3 +171,4 @@ textarea{width:100%;min-height:104px;resize:vertical;border:1px solid var(--line
 .pw{position:relative;display:block;font-weight:400}.pw input:not([type=checkbox]){padding-right:92px}.pw button{position:absolute;right:2px;top:2px;padding:0 14px;font-size:14px;color:var(--mute)}
 .hid{position:absolute;width:1px!important;height:1px!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
 .errbox:empty{display:none}
+.tip{background:color-mix(in srgb,var(--V) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--V) 50%,transparent);border-radius:14px;padding:12px 14px;font-size:15px}

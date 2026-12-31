@@ -43,6 +43,8 @@ const seg=(label,items,on,act,pre)=>`<div class="seg" role="group" aria-label="$
 const modes=pre=>seg('Vzhľad',[['','Auto'],['light','Svetlý'],['dark','Tmavý']],mode,'mode',pre);
 const err=()=>S.err?`<p class="err" role="alert">${E(S.err)}</p>`:'';
 const errbox=()=>`<div class="errbox">${err()}</div>`;
+/* iPhone má v appke na ploche vlastné prihlásenie, oddelené od Safari, preto treba najprv pridať na plochu */
+const inSafari=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
 const btn=(t,b=t,c='main')=>`<button class="${c}" data-idle="${t}" data-busy="${b}"${S.busy?' disabled':''}>${S.busy?b:t}</button>`;
 /* Formulár s heslom sa počas odosielania nesmie prekresliť, inak si telefón do kľúčenky uloží nesprávne heslo. Mení sa len tlačidlo a chyba. */
 function upd(el){
@@ -63,7 +65,7 @@ ${btn('Prihlásiť sa')}${modes('lm')}<p class="small mute">Ukážka, heslo je u
 <label>Heslo (aspoň 8 znakov)${pass('lpw','autocomplete="new-password" minlength="8"')}</label><p class="small mute">Ulož si ho alebo zapíš. Zabudnuté heslo ti vie zmeniť len ďalší šéf.</p>
 <label>Kód na prvé nastavenie<input id="lcode" type="text" autocapitalize="none" autocomplete="off" value="${E(location.hash.slice(1))}" required></label>${errbox()}
 ${btn('Vytvoriť účet','Vytváram…')}</form>`;
- return top+`<form class="login panel" data-f="login"><h1>Rozpis smien</h1>
+ return top+`<form class="login panel" data-f="login"><h1>Rozpis smien</h1>${inSafari?'<p class="tip"><b>Najprv si ju pridaj na plochu.</b> Ťukni na Zdieľať, potom Pridať na plochu, a prihlás sa až v appke z plochy. Inak sa budeš prihlasovať dvakrát.</p>':''}
 <label>Meno a priezvisko<input id="lname" type="text" autocomplete="username" autocapitalize="words" value="${E(S.last)}" required></label>
 <label>Heslo${pass('lpw','autocomplete="current-password"')}</label>${errbox()}
 ${btn('Prihlásiť sa','Prihlasujem…')}${modes('lm')}<p class="small mute">Meno aj heslo ti dá šéf. Prihlásiť sa stačí raz, telefón si ťa zapamätá.</p></form>`}
@@ -250,7 +252,7 @@ const A={
  role(v){const p=who(S.dlg.id);if(p.r!==v)run(()=>store.setRole(p,v))},
  askdel(v){const p=who(v);openD({k:'ask',t:`Odobrať: ${E(p.n)}?`,p:'Zmizne zo zoznamu aj z budúcich smien a už sa neprihlási. Nedá sa to vrátiť.',yes:'Odobrať',a:'delp',v})},
  delp(v){const p=who(v);S.dlg=null;dialog();run(async()=>{await store.removePerson(p);toast('Odobraté: '+p.n+'.')})},
- copypw(){const t=S.dlg.l.map(x=>`Appka: ${location.origin+location.pathname}\nMeno: ${x.n}\nPrvé heslo: ${x.pw}`).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Skopírované.'),()=>toast('Nepodarilo sa skopírovať, označ text prstom.'))},
+ copypw(){const t=S.dlg.l.map(x=>`Rozpis smien: ${location.origin+location.pathname}\nOtvor odkaz v Safari, daj Zdieľať a Pridať na plochu. Prihlás sa až v appke z plochy.\nMeno: ${x.n}\nPrvé heslo: ${x.pw}\nPotom si zvolíš vlastné heslo, to prvé prestane platiť.`).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Skopírované.'),()=>toast('Nepodarilo sa skopírovať, označ text prstom.'))},
  undo(){if(undo){const u=undo;undo=null;$('toast').textContent='';store.write(u).catch(e=>toast(say(e)))}}
 };
 const F={
