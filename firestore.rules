@@ -1,0 +1,94 @@
+rules_version = '2';
+// sef = šéf, zas = zástupca, vid = šofér s prehľadom, sof = šofér
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function mePath() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    function inTeam() { return signed() && exists(mePath()); }
+    function me() { return get(mePath()).data; }
+    function isSef() { return inTeam() && me().r == 'sef'; }
+    function isZas() { return inTeam() && me().r == 'zas'; }
+    function edits() { return inTeam() && me().r in ['sef', 'zas']; }
+    function sees() { return inTeam() && me().r in ['sef', 'zas', 'vid']; }
+    function driver(r) { return r in ['vid', 'sof']; }
+    function given(r) { return r in ['zas', 'vid', 'sof']; }
+    function day(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function hour(s) { return s is string && s.matches('^[0-2][0-9]:[0-5][0-9]$'); }
+    // úplne prvé nastavenie: len kým neexistuje meta/start, a len v jednom zápise s ním
+    function firstRun() {
+      return signed()
+        && !exists(/databases/$(db)/documents/meta/start)
+        && existsAfter(/databases/$(db)/documents/meta/start);
+    }
+
+    match /meta/start {
+      allow get: if true;
+      allow create: if signed() && request.resource.data.keys().hasOnly(['at'])
+        && getAfter(mePath()).data.r == 'sef';
+    }
+
+    // účet → osoba a práva
+    match /users/{uid} {
+      function okUser() {
+        return request.resource.data.keys().hasOnly(['pid', 'r', 'login', 'first'])
+          && request.resource.data.pid is string
+          && getAfter(/databases/$(db)/documents/people/$(request.resource.data.pid)).data.r == request.resource.data.r;
+      }
+      allow get: if signed() && (request.auth.uid == uid || edits());
+      allow list: if edits();
+      allow create: if okUser() && (
+        (firstRun() && request.auth.uid == uid && request.resource.data.r == 'sef')
+        || (isSef() && given(request.resource.data.r))
+        || (isZas() && driver(request.resource.data.r)));
+      allow update: if okUser() && isSef() && resource.data.r != 'sef'
+        && given(request.resource.data.r) && request.resource.data.pid == resource.data.pid;
+      // každý si po zmene prvého hesla smie zhasnúť len príznak first
+      allow update: if signed() && request.auth.uid == uid && request.resource.data.first == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['first']);
+      allow delete: if (isSef() && resource.data.r != 'sef') || (isZas() && driver(resource.data.r));
+    }
+
+    match /people/{pid} {
+      function okPerson() {
+        return request.resource.data.keys().hasOnly(['n', 'r'])
+          && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 40;
+      }
+      allow read: if inTeam();
+      allow create: if okPerson() && (
+        (firstRun() && request.auth.uid == pid && request.resource.data.r == 'sef')
+        || (isSef() && given(request.resource.data.r))
+        || (isZas() && request.resource.data.r == 'sof'));
+      allow update: if okPerson() && (
+        (isSef() && (request.resource.data.r == resource.data.r || (resource.data.r != 'sef' && given(request.resource.data.r))))
+        || (isZas() && driver(resource.data.r) && request.resource.data.r == resource.data.r));
+      allow delete: if (isSef() && resource.data.r != 'sef') || (isZas() && driver(resource.data.r));
+    }
+
+    match /shifts/{id} {
+      function okShift() {
+        let s = request.resource.data;
+        return s.keys().hasOnly(['date', 't', 'from', 'to', 'who'])
+          && day(s.date) && hour(s.from) && hour(s.to) && s.t in ['D', 'V', 'N', 'X']
+          && s.who is list && s.who.size() >= 1 && s.who.size() <= 5;
+      }
+      allow read: if inTeam();
+      allow create, update: if edits() && okShift();
+      allow delete: if edits();
+    }
+
+    // kto kedy môže, nemôže a má dovolenku
+    match /abs/{id} {
+      function okAbs() {
+        let a = request.resource.data;
+        return a.keys().hasOnly(['who', 'kind', 'from', 'to', 'all', 'h1', 'h2', 'note'])
+          && a.who is string && a.kind in ['dov', 'nem', 'moz'] && day(a.from) && day(a.to) && a.to >= a.from
+          && a.all is bool && hour(a.h1) && hour(a.h2) && a.note is string && a.note.size() <= 60;
+      }
+      allow read: if sees() || (inTeam() && resource.data.who == me().pid);
+      allow create: if okAbs() && inTeam() && (edits() || request.resource.data.who == me().pid);
+      allow update: if okAbs() && inTeam()
+        && (edits() || (resource.data.who == me().pid && request.resource.data.who == me().pid));
+      allow delete: if inTeam() && (edits() || resource.data.who == me().pid);
+    }
+  }
+}

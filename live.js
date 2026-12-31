@@ -1,0 +1,83 @@
+// Skutočná prevádzka: prihlásenie a dáta vo Firebase. Čo kto smie, stráži firestore.rules.
+import {initializeApp,deleteApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,reauthenticateWithCredential,EmailAuthProvider,
+ initializeFirestore,persistentLocalCache,doc,collection,query,where,getDocFromServer,onSnapshot,writeBatch} from './vendor/firebase.js';
+import {add,today,order,slug,pwNorm} from './lib.js';
+
+// Firebase chce e-mail, šoféri píšu len meno. Na túto adresu sa nič neposiela.
+const mail=login=>slug(login)+'@smeny.taxipohoda.com';
+const newPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint32Array(10));const s=[...u].map(x=>a[x%a.length]).join('');return s.slice(0,5)+'-'+s.slice(5)};
+
+export function live(config){
+ const app=initializeApp(config),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
+ const d={people:[],shifts:[],abs:[]};
+ let on,offs=[],me=null,users=[],creating=false;
+ const stop=()=>{offs.forEach(f=>f());offs=[];me=null;users=[];d.people=[];d.shifts=[];d.abs=[]};
+ const fail=e=>on({error:e});
+ const rows=q=>q.docs.map(x=>({...x.data(),id:x.id}));
+ const ref=(c,id)=>doc(db,c,id);
+ const strip=({id,...v})=>v;
+
+ let roleOffs=[];
+ function listen(uid){
+  offs.push(onSnapshot(ref('users',uid),s=>{
+   if(!s.exists()){if(!s.metadata.fromCache&&!creating){on({user:null,gone:true});signOut(auth)}return}
+   const v=s.data(),changed=!me||me.r!==v.r||me.pid!==v.pid;me=v;on({first:!!v.first});
+   if(!changed)return;
+   roleOffs.forEach(f=>f());roleOffs=[];
+   const got=new Set(),part=(k,q,done)=>roleOffs.push(onSnapshot(q,s=>{done(s);got.add(k);if(got.size>=3)on({d,user:me.pid,ready:true})},fail));
+   part('people',collection(db,'people'),s=>d.people=rows(s).sort(order));
+   part('shifts',query(collection(db,'shifts'),where('date','>=',add(today(),-35))),s=>d.shifts=rows(s));
+   part('abs',me.r==='sof'?query(collection(db,'abs'),where('who','==',me.pid)):query(collection(db,'abs'),where('to','>=',add(today(),-14))),s=>d.abs=rows(s));
+   if(me.r==='sef'||me.r==='zas')roleOffs.push(onSnapshot(collection(db,'users'),s=>users=rows(s),fail));
+  },fail));
+  offs.push(()=>{roleOffs.forEach(f=>f());roleOffs=[]});
+ }
+
+ const batch=async ops=>{const b=writeBatch(db);for(const{c,id,v}of ops)v?b.set(ref(c,id),strip(v)):b.delete(ref(c,id));await b.commit()};
+
+ // Nový účet vzniká v druhej, dočasnej inštancii, aby šéfa neodhlásilo.
+ async function account(login,tel,after){
+  const a2=initializeApp(config,'novy'+Date.now()),au=getAuth(a2);
+  try{
+   for(let i=1;i<10;i++){
+    const l=i>1?login+' '+i:login,pw=tel||newPw();
+    let u;try{u=(await createUserWithEmailAndPassword(au,mail(l),pw)).user}catch(e){if(e.code==='auth/email-already-in-use')continue;throw e}
+    try{await after(u.uid,l)}catch(e){await u.delete().catch(()=>{});throw e}
+    return{login:l,pw}}
+   throw new Error('Priveľa účtov s týmto menom.');
+  }finally{await signOut(au).catch(()=>{});await deleteApp(a2).catch(()=>{})}}
+
+ return{live:true,
+  start(cb){on=cb;onAuthStateChanged(auth,async u=>{
+   stop();
+   if(u){listen(u.uid);return}
+   let setup=false;try{setup=!(await getDocFromServer(ref('meta','start'))).exists()}catch{}
+   on({user:null,ready:true,setup,d})})},
+  write:batch,
+  login:(name,pw)=>signInWithEmailAndPassword(auth,mail(name),pwNorm(pw)),
+  logout:()=>signOut(auth),
+  async changePw(old,pw){
+   if(pwNorm(old)===pwNorm(pw))throw new Error('Nové heslo musí byť iné ako terajšie.');
+   const u=auth.currentUser;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pwNorm(old)));await updatePassword(u,pwNorm(pw));
+   if(me?.first)await batch([{c:'users',id:u.uid,v:{...me,first:false}}])},
+  // Úplne prvý účet: šéf. Pravidlá to dovolia len raz, kým neexistuje meta/start.
+  async setup(name,pw){creating=true;try{
+   const u=(await createUserWithEmailAndPassword(auth,mail(name),pwNorm(pw))).user,pid=u.uid;
+   try{await batch([{c:'meta',id:'start',v:{at:today()}},{c:'users',id:u.uid,v:{pid,r:'sef',login:name,first:false}},{c:'people',id:pid,v:{n:name,r:'sef'}}])}
+   catch(e){await u.delete().catch(()=>{});throw e}}finally{creating=false}},
+  // Prvé heslo je telefónne číslo (alebo náhodné); číslo sa nikam neukladá a po prihlásení si ho každý musí zmeniť.
+  async addPeople(l){const out=[];
+   for(const{n,tel}of l){const c=await account(n,tel,(uid,login)=>batch([{c:'people',id:uid,v:{n,r:'sof'}},{c:'users',id:uid,v:{pid:uid,r:'sof',login,first:true}}]));out.push({n,...c})}
+   return out},
+  async setRole(p,r){await batch([{c:'people',id:p.id,v:{n:p.n,r}},...users.filter(u=>u.pid===p.id).map(u=>({c:'users',id:u.id,v:{...u,r}}))])},
+  async resetPw(p,tel){const old=users.filter(u=>u.pid===p.id);
+   const c=await account(p.n,tel&&pwNorm(tel),(uid,login)=>batch([...old.map(u=>({c:'users',id:u.id,v:null})),{c:'users',id:uid,v:{pid:p.id,r:p.r,login,first:true}}]));
+   return{n:p.n,...c}},
+  async removePerson(p){
+   const t=today(),ab=d.abs.filter(a=>a.who===p.id).map(a=>({c:'abs',id:a.id,v:null}));
+   const sh=d.shifts.filter(s=>s.date>=t&&s.who.includes(p.id)).map(s=>{const who=s.who.filter(x=>x!==p.id);return{c:'shifts',id:s.id,v:who.length?{...s,who}:null}});
+   await batch([...ab,...sh,...users.filter(u=>u.pid===p.id).map(u=>({c:'users',id:u.id,v:null})),{c:'people',id:p.id,v:null}])}
+ }}
+
+const MSG={'auth/invalid-credential':'Meno alebo heslo nesedí.','auth/wrong-password':'Heslo nesedí.','auth/user-not-found':'Meno alebo heslo nesedí.','auth/invalid-email':'Napíš meno a priezvisko.','auth/too-many-requests':'Priveľa pokusov. Skús to o pár minút.','auth/network-request-failed':'Nie je internet. Skús to znova.','auth/weak-password':'Heslo je príliš krátke.','permission-denied':'Na toto nemáš práva.','unavailable':'Nie je internet. Skús to znova.'};
+export const say=e=>MSG[e?.code]||e?.message||'Niečo sa nepodarilo.';

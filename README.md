@@ -1,0 +1,37 @@
+# Smeny Pohoda
+
+Rozpis smien pre tím Taxi Pohoda. Webová appka, ktorú si každý uloží na plochu telefónu.
+
+**Kód je verejný, dáta nie.** Mená, smeny a voľná sú vo Firebase za prihlásením. V tomto repozitári nikdy nesmú byť skutočné mená, telefónne čísla ani heslá.
+
+## Kto čo smie
+
+| Práva | Čo môže |
+|---|---|
+| Šéf | Všetko, ako jediný rozdáva práva |
+| Zástupca | Vidí a mení všetko okrem práv, šéfa neodoberie |
+| Prehľad | Ako šofér, navyše vidí, kto kedy môže a kto má voľno |
+| Šofér | Vidí rozpis, hlási svoje dni a dovolenku |
+
+Práva stráži `firestore.rules` priamo v databáze, nielen vzhľad appky.
+
+## Prvé spustenie
+
+1. Na [console.firebase.google.com](https://console.firebase.google.com) vytvor projekt (plán Spark, zadarmo, bez karty).
+2. **Authentication → Sign-in method:** zapni **Email/Password**.
+3. **Firestore Database:** vytvor databázu v Európe (`eur3`), v produkčnom režime.
+4. **Firestore → Rules:** vlož obsah súboru `firestore.rules` a daj **Publish**.
+5. **Nastavenia projektu → Vaše aplikácie → Web:** pridaj appku a skopíruj `firebaseConfig` do `config.js`.
+6. **Authentication → Settings → Authorized domains:** pridaj adresu, na ktorej appka beží.
+7. Hneď potom otvor appku. Ukáže „Prvé nastavenie“, kde vznikne účet šéfa. Dá sa to len raz.
+8. Šéf v časti Šoféri pridá ostatných. Prvé heslo je telefónne číslo, po prihlásení si ho každý musí zmeniť.
+
+Kým je v `config.js` hodnota `null`, appka beží ako ukážka s vymyslenými menami.
+
+## Súbory
+
+- `app.js` obrazovky a ovládanie
+- `lib.js` dátumy, typy smien a pravidlá
+- `live.js` prihlásenie a databáza, `demo.js` ukážka bez databázy
+- `style.css` vzhľad, tmavý aj svetlý
+- `vendor/firebase.js` Firebase SDK 13.5.1 zabalené cez esbuild
