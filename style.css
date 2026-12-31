@@ -183,3 +183,14 @@ textarea{width:100%;min-height:104px;resize:vertical;border:1px solid var(--line
 .errbox:empty{display:none}
 .tip{background:color-mix(in srgb,var(--V) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--V) 50%,transparent);border-radius:14px;padding:12px 14px;font-size:15px}
 .more{white-space:nowrap;color:var(--ink);opacity:.72;border-left:1px solid var(--line);padding-left:8px;margin-left:4px}
+
+/* šéf na telefóne: hore ostáva len logo a týždeň, pod nimi sa posúvajú dni */
+.dh .pl{width:40px;min-height:40px;padding:0;display:grid;place-items:center;flex:none}.dh .pl svg.i{width:20px;height:20px}
+.fl{--hh:calc(54px + env(safe-area-inset-top))}
+.fl aside{display:contents}
+.fl header{position:sticky;top:0;z-index:4;height:var(--hh);padding-block:calc(6px + env(safe-area-inset-top)) 4px;background:var(--bg)}
+.fl header .logo{height:40px}
+.fl .ava{padding:0;width:44px;justify-content:center;background:none;box-shadow:none}.fl .ava span{display:none}
+.wh{position:sticky;top:var(--hh);z-index:3;display:flex;align-items:center;gap:8px;min-height:60px;margin-inline:-12px;padding:4px 12px 8px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.wh h2{flex:1;font-size:21px;font-weight:300}.wh h2 span{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:2px}
+.flow .tools{padding:14px 0 6px}.flow .week{padding-top:20px}.flow .tools+.week{padding-top:14px}.flow .week+.tools{padding:20px 0 24px}
